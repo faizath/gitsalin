@@ -8,7 +8,10 @@ class SyncJob < CouchModel
 
   attribute :owner_id, :repository_id, :trigger, :status,
             :source_ref_summary, :destinations, :log_id,
-            :queued_at, :started_at, :finished_at, :duration_ms, :retry_of
+            :queued_at, :started_at, :finished_at, :duration_ms, :retry_of,
+            # when present, restrict this run to these destination remotes (used by
+            # retries to target only the destinations that previously failed)
+            :target_remote_ids
 
   validates :owner_id, :repository_id, presence: true
   validates :trigger, inclusion: { in: TRIGGERS }
