@@ -1,0 +1,149 @@
+captainVersion: 4
+
+# gitsalin — CapRover one-click app definition, derived from compose.yml.
+# Deploy: CapRover dashboard → Apps → One-Click Apps/Databases → "TEMPLATE" → paste this.
+# Services reach each other as srv-captain--<service-name>. Host ports and healthchecks from
+# compose.yml are intentionally omitted (CapRover/Swarm: ports are internal, web is exposed
+# via containerHttpPort). web + worker share one prebuilt image — push gitsalin to a registry
+# first, since one-click apps cannot build a local Dockerfile.
+
+services:
+    $$cap_appname-couchdb:
+        image: apache/couchdb:$$cap_couchdb_version
+        restart: always
+        environment:
+            COUCHDB_USER: $$cap_couchdb_user
+            COUCHDB_PASSWORD: $$cap_couchdb_password
+            COUCHDB_SECRET: $$cap_couchdb_secret
+            ERL_FLAGS: '-setcookie $$cap_couchdb_cookie'
+        volumes:
+            - $$cap_appname-couchdb-data:/opt/couchdb/data
+            - $$cap_appname-couchdb-config:/opt/couchdb/etc/local.d
+        caproverExtra:
+            notExposeAsWebApp: 'true'
+
+    $$cap_appname-keydb:
+        image: eqalpha/keydb:$$cap_keydb_version
+        restart: always
+        command: keydb-server --requirepass $$cap_keydb_password --appendonly yes
+        volumes:
+            - $$cap_appname-keydb-data:/data
+        caproverExtra:
+            notExposeAsWebApp: 'true'
+
+    $$cap_appname:
+        image: ghcr.io/faizath/gitsalin:$$cap_version
+        restart: always
+        depends_on:
+            - $$cap_appname-couchdb
+            - $$cap_appname-keydb
+        environment:
+            RAILS_ENV: production
+            COUCHDB_URL: http://srv-captain--$$cap_appname-couchdb:5984
+            COUCHDB_USER: $$cap_couchdb_user
+            COUCHDB_PASSWORD: $$cap_couchdb_password
+            REDIS_URL: redis://:$$cap_keydb_password@srv-captain--$$cap_appname-keydb:6379/0
+            GITSALIN_MASTER_KEY: $$cap_master_key
+            SECRET_KEY_BASE: $$cap_secret_key_base
+            FORCE_SSL: $$cap_force_ssl
+        volumes:
+            - $$cap_appname-git-cache:/var/gitsalin/cache
+        caproverExtra:
+            containerHttpPort: '3000'
+
+    $$cap_appname-worker:
+        image: ghcr.io/faizath/gitsalin:$$cap_version
+        restart: always
+        depends_on:
+            - $$cap_appname-couchdb
+            - $$cap_appname-keydb
+        command: bundle exec sidekiq -C config/sidekiq.yml
+        environment:
+            RAILS_ENV: production
+            COUCHDB_URL: http://srv-captain--$$cap_appname-couchdb:5984
+            COUCHDB_USER: $$cap_couchdb_user
+            COUCHDB_PASSWORD: $$cap_couchdb_password
+            REDIS_URL: redis://:$$cap_keydb_password@srv-captain--$$cap_appname-keydb:6379/0
+            GITSALIN_MASTER_KEY: $$cap_master_key
+            SECRET_KEY_BASE: $$cap_secret_key_base
+            FORCE_SSL: $$cap_force_ssl
+        volumes:
+            - $$cap_appname-git-cache:/var/gitsalin/cache
+        caproverExtra:
+            notExposeAsWebApp: 'true'
+
+caproverOneClickApp:
+    variables:
+        - id: $$cap_version
+          label: gitsalin image version tag
+          description: Tag of ghcr.io/faizath/gitsalin to deploy (web + worker share it).
+          defaultValue: 1.0.0
+          validRegex: /.{1,}/
+        - id: $$cap_couchdb_version
+          label: CouchDB image tag
+          description: Tag of apache/couchdb to deploy (default is the latest stable 3.x).
+          defaultValue: 3.5.2.1
+          validRegex: /.{1,}/
+        - id: $$cap_keydb_version
+          label: KeyDB image tag
+          description: >-
+              Tag of eqalpha/keydb to deploy. Versioned tags are architecture-prefixed
+              (no plain 6.3.4 manifest exists); default targets x86_64. For ARM hosts use
+              arm64_v6.3.4, or `latest` for the multi-arch manifest.
+          defaultValue: x86_64_v6.3.4
+          validRegex: /.{1,}/
+        - id: $$cap_couchdb_user
+          label: CouchDB admin user
+          defaultValue: gitsalin
+          validRegex: /^([a-zA-Z0-9_])+$/
+        - id: $$cap_couchdb_password
+          label: CouchDB admin password
+          description: Strong password for the CouchDB admin account.
+          defaultValue: $$cap_gen_random_hex(24)
+          validRegex: /.{8,}/
+        - id: $$cap_couchdb_secret
+          label: CouchDB secret
+          description: Stable server secret so the single node keeps identity across restarts.
+          defaultValue: $$cap_gen_random_hex(32)
+          validRegex: /.{16,}/
+        - id: $$cap_couchdb_cookie
+          label: CouchDB Erlang cookie
+          description: Erlang distribution cookie (any stable random string).
+          defaultValue: $$cap_gen_random_hex(32)
+          validRegex: /.{16,}/
+        - id: $$cap_keydb_password
+          label: KeyDB password
+          description: Password KeyDB requires (also embedded in REDIS_URL).
+          defaultValue: $$cap_gen_random_hex(24)
+          validRegex: /.{8,}/
+        - id: $$cap_master_key
+          label: GITSALIN_MASTER_KEY
+          description: 64-char hex Lockbox master key for encrypting secrets at rest.
+          defaultValue: $$cap_gen_random_hex(64)
+          validRegex: /^[a-f0-9]{64}$/
+        - id: $$cap_secret_key_base
+          label: SECRET_KEY_BASE
+          description: Rails production secret_key_base.
+          defaultValue: $$cap_gen_random_hex(128)
+          validRegex: /.{32,}/
+        - id: $$cap_force_ssl
+          label: Force SSL
+          defaultValue: 'true'
+          description: "'true' once HTTPS is enabled for the web app; 'false' for plain HTTP."
+          validRegex: /^(true|false)$/
+    instructions:
+        start: >-
+            gitsalin mirrors a git repository from a primary remote to others on webhook.
+            This deploys four services — CouchDB, KeyDB, the Rails web app, and the Sidekiq
+            worker. Build and push the gitsalin image to a registry first, then fill in the
+            values below.
+        end: >-
+            gitsalin is deployed. Open the web app ($$cap_appname), enable HTTPS, then set
+            Force SSL to 'true'. The worker and databases run internally with no public ports.
+            CouchDB indexes bootstrap automatically on first boot.
+    displayName: gitsalin
+    isOfficial: false
+    description: >-
+        Self-hosted git mirroring web app (Rails + CouchDB + KeyDB/Sidekiq) that syncs a repo
+        from a primary remote to others via webhook.
+    documentation: Derived from the project's compose.yml. See PRD/07-deployment.md.

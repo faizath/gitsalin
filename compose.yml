@@ -1,15 +1,3 @@
-# gitsalin — data services (CouchDB + KeyDB)
-#
-# This is the first stage of the stack per PRD/07-deployment.md: the two backing
-# services gitsalin depends on. The Rails `web` and Sidekiq `worker` services are
-# added in a later stage and join the same `gitsalin` network.
-#
-# Security posture (PRD/06 §8, PRD/07 §9): CouchDB and KeyDB are NOT published to
-# the public internet. Ports are bound to 127.0.0.1 only so a developer on the host
-# can connect, while remaining unreachable from outside the machine. In production,
-# drop the `ports:` blocks entirely and let only the internal `gitsalin` network
-# reach them.
-
 name: gitsalin
 
 services:
