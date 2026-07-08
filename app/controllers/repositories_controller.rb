@@ -31,7 +31,8 @@ class RepositoriesController < ApplicationController
     # Optional first destination
     if params.dig(:repository, :destination_url).present?
       add_destination(params.dig(:repository, :destination_url),
-                      params.dig(:repository, :destination_credential_id))
+                      params.dig(:repository, :destination_credential_id),
+                      params.dig(:repository, :destination_name))
     end
     @repository.save
 
@@ -83,14 +84,15 @@ class RepositoriesController < ApplicationController
 
   private
 
-  def add_destination(url, credential_id)
+  def add_destination(url, credential_id, name = nil)
     dest = Remote.new(owner_id: current_user._id, repository_id: @repository._id, role: "destination",
-                      name: URI.parse(url).path.split("/").last.to_s.sub(/\.git$/, "").presence || "destination",
+                      name: name.presence || "destination",
                       url: url, credential_id: presence(credential_id))
-    dest.save
-    @repository.destination_remote_ids = (@repository.destination_remote_ids + [dest._id]).uniq
-  rescue URI::InvalidURIError
-    @repository.errors.add(:base, "Invalid destination URL")
+    if dest.save
+      @repository.destination_remote_ids = (@repository.destination_remote_ids + [dest._id]).uniq
+    else
+      @repository.errors.add(:base, "Destination not added: #{dest.errors.full_messages.to_sentence}")
+    end
   end
 
   def merge_sync_config
