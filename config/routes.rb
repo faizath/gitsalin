@@ -21,7 +21,10 @@ Rails.application.routes.draw do
 
   # Repositories + nested remotes, sync, jobs (PRD/08 §4/§5/§6)
   resources :repositories do
-    member { post :sync }
+    member do
+      post :sync
+      post :regenerate_webhook_secret
+    end
     resources :remotes, only: %i[create update destroy] do
       member { post :test }
     end

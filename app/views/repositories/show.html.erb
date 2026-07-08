@@ -39,6 +39,9 @@
         <code data-clipboard-target="source"><%= @repository.webhook_secret %></code>
         <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
       </div>
+      <%= button_to "Regenerate secret", regenerate_webhook_secret_repository_path(@repository._id), method: :post,
+            class: "btn inline",
+            form: { data: { turbo_confirm: "Regenerate the webhook secret? Existing webhooks will start failing until you update them with the new value." } } %>
     </details>
   <% end %>
 </section>

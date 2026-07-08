@@ -1,6 +1,6 @@
 # Repository management + manual sync (PRD/01 FR-010/011/041, PRD/08 §4/§5).
 class RepositoriesController < ApplicationController
-  before_action :set_repository, only: %i[show edit update destroy sync]
+  before_action :set_repository, only: %i[show edit update destroy sync regenerate_webhook_secret]
 
   def index
     redirect_to root_path
@@ -71,6 +71,16 @@ class RepositoriesController < ApplicationController
     RepositoryPurge.call(@repository)
     AuditEvent.record(actor: current_user, action: "repository.deleted", target: @repository._id, request: request)
     redirect_to root_path, notice: "Repository deleted."
+  end
+
+  # Rotate the webhook HMAC secret; existing webhook configs must be updated with the new value.
+  def regenerate_webhook_secret
+    @repository.webhook_secret = SecureRandom.hex(32)
+    @repository.save
+    AuditEvent.record(actor: current_user, action: "repository.webhook_secret_rotated",
+                      target: @repository._id, request: request)
+    redirect_to repository_path(@repository._id),
+                notice: "Webhook secret regenerated — update the secret in your GitHub/webhook config."
   end
 
   # Manual "Sync now" (PRD/01 FR-041)
