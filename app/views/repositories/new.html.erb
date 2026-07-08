@@ -22,6 +22,12 @@
         options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }) %>
   </label>
 
+  <h2>Webhook</h2>
+  <label class="checkbox">
+    <%= f.check_box :webhook_signature_required, { checked: true }, "1", "0" %>
+    Require a signed webhook (HMAC secret). Uncheck to accept unsigned webhooks — anyone with the URL could then trigger a sync.
+  </label>
+
   <div class="form-actions">
     <%= f.submit "Create repository", class: "btn btn-primary" %>
     <%= link_to "Cancel", root_path, class: "btn" %>

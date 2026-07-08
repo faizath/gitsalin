@@ -18,6 +18,12 @@
     <%= f.number_field :poll_interval_seconds, value: @repository.sync_config.dig("poll", "interval_seconds"), min: 300 %>
   </label>
 
+  <h2>Webhook</h2>
+  <label class="checkbox">
+    <%= f.check_box :webhook_signature_required, { checked: @repository.webhook_signature_required? }, "1", "0" %>
+    Require a signed webhook (HMAC secret). Uncheck to accept unsigned webhooks — anyone with the URL could then trigger a sync.
+  </label>
+
   <div class="form-actions">
     <%= f.submit "Save", class: "btn btn-primary" %>
     <%= link_to "Cancel", repository_path(@repository._id), class: "btn" %>

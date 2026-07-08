@@ -14,7 +14,8 @@ class RepositoriesController < ApplicationController
   def create
     @repository = Repository.new(owner_id: current_user._id,
                                  name: params.dig(:repository, :name),
-                                 description: params.dig(:repository, :description))
+                                 description: params.dig(:repository, :description),
+                                 webhook_signature_required: webhook_signature_required_param)
     unless @repository.save
       @credentials = Credential.for_owner(current_user._id)
       flash.now[:alert] = @repository.errors.full_messages.to_sentence
@@ -54,6 +55,7 @@ class RepositoriesController < ApplicationController
   def update
     @repository.name = params.dig(:repository, :name)
     @repository.description = params.dig(:repository, :description)
+    @repository.webhook_signature_required = webhook_signature_required_param(default: @repository.webhook_signature_required?)
     merge_sync_config
     if @repository.save
       redirect_to repository_path(@repository._id), notice: "Repository updated."
@@ -106,6 +108,14 @@ class RepositoriesController < ApplicationController
 
   def presence(val)
     val.presence
+  end
+
+  # Read the "require signed webhook" checkbox ("1"/"0"). When the field is absent
+  # (e.g. an older form) fall back to the supplied default so behavior stays secure.
+  def webhook_signature_required_param(default: true)
+    val = params.dig(:repository, :webhook_signature_required)
+    return default if val.nil?
+    val == "1"
   end
 
   def set_repository

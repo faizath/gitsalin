@@ -9,7 +9,7 @@ class Repository < CouchModel
   attribute :owner_id, :name, :description,
             :source_remote_id, :destination_remote_ids,
             :webhook_token, :sync_config, :cache_path,
-            :health, :last_synced_at
+            :health, :last_synced_at, :webhook_signature_required
   encrypts_secret :webhook_secret
 
   validates :owner_id, :name, presence: true
@@ -20,7 +20,15 @@ class Repository < CouchModel
     self.health ||= "never-synced"
     self.webhook_token ||= SecureRandom.urlsafe_base64(24)
     self.webhook_secret ||= SecureRandom.hex(32)
+    self.webhook_signature_required = true if webhook_signature_required.nil?
     self.sync_config ||= default_sync_config
+  end
+
+  # Whether the inbound webhook must carry a valid HMAC signature. Legacy repos
+  # stored before this flag existed (value nil) are treated as required (secure);
+  # only an explicit false accepts unsigned webhooks.
+  def webhook_signature_required?
+    webhook_signature_required != false
   end
 
   def default_sync_config

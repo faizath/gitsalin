@@ -22,19 +22,25 @@
     <p class="muted">No source configured.</p>
   <% end %>
   <h3>Webhook</h3>
-  <p class="muted">POST here from your source host on push; HMAC-signed with the repo secret.</p>
+  <% if @repository.webhook_signature_required? %>
+    <p class="muted">POST here from your source host on push; HMAC-signed with the repo secret.</p>
+  <% else %>
+    <p class="warn-text">⚠ Signature verification is <strong>off</strong> — anyone with this URL can trigger a sync. Turn it back on in <%= link_to "Edit", edit_repository_path(@repository._id) %>.</p>
+  <% end %>
   <div class="kv" data-controller="clipboard" data-clipboard-message-value="Webhook URL copied to clipboard">
     <code data-clipboard-target="source"><%= webhook_url %></code>
     <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
   </div>
-  <details class="reveal-secret">
-    <summary>Show signing secret</summary>
-    <p class="muted">Paste this into your webhook provider's <strong>Secret</strong> field (e.g. GitHub → Webhook → Secret).</p>
-    <div class="kv" data-controller="clipboard" data-clipboard-message-value="Webhook secret copied to clipboard">
-      <code data-clipboard-target="source"><%= @repository.webhook_secret %></code>
-      <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
-    </div>
-  </details>
+  <% if @repository.webhook_signature_required? %>
+    <details class="reveal-secret">
+      <summary>Show signing secret</summary>
+      <p class="muted">Paste this into your webhook provider's <strong>Secret</strong> field (e.g. GitHub → Webhook → Secret).</p>
+      <div class="kv" data-controller="clipboard" data-clipboard-message-value="Webhook secret copied to clipboard">
+        <code data-clipboard-target="source"><%= @repository.webhook_secret %></code>
+        <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
+      </div>
+    </details>
+  <% end %>
 </section>
 
 <section class="panel">

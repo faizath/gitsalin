@@ -115,6 +115,7 @@ textarea {
 }
 .dest-name, .cred-name { font-weight: 600; }
 .err { color: var(--fail); font-size: 12px; }
+.warn-text { color: var(--warn); font-size: 13px; }
 .add-dest { margin-top: 12px; }
 .add-dest summary, .edit-dest summary, .reveal-secret summary { cursor: pointer; color: var(--accent); }
 .reveal-secret { margin-top: 10px; }

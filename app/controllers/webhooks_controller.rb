@@ -10,7 +10,7 @@ class WebhooksController < ActionController::Base
     return head(:not_found) if repository.nil?
 
     raw = request.raw_post
-    unless valid_signature?(repository, raw)
+    if repository.webhook_signature_required? && !valid_signature?(repository, raw)
       AuditEvent.record(action: "webhook.signature_failed", target: repository._id,
                         owner_id: repository.owner_id, request: request)
       return head(:unauthorized)
