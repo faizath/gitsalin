@@ -28,8 +28,17 @@ RUN bundle install && rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache
 # App code.
 COPY . .
 
-# Precompile bootsnap for faster boot (assets precompile is optional for API-ish app).
+# Precompile bootsnap for faster boot.
 RUN bundle exec bootsnap precompile app/ lib/ 2>/dev/null || true
+
+# Precompile Propshaft assets into public/assets so digested CSS/JS are served in
+# production (otherwise every /assets/*.css|js 404s and the UI renders unstyled).
+# Dummy build-time secrets satisfy boot-time initializers (real values come from env at
+# runtime); they are not baked into the compiled assets.
+RUN SECRET_KEY_BASE_DUMMY=1 \
+    GITSALIN_MASTER_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+    GITSALIN_SKIP_BOOTSTRAP=1 \
+    bundle exec rails assets:precompile
 
 # Non-root runtime user; owns the app and the git cache mount point.
 RUN useradd --create-home --shell /bin/bash gitsalin \
