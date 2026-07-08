@@ -55,7 +55,7 @@ class CredentialsController < ApplicationController
   end
 
   def destroy
-    if Remote.for_owner(current_user._id, "credential_id" => @credential._id).any?
+    if Remote.for_owner(current_user._id, { "credential_id" => @credential._id }).any?
       redirect_to credentials_path, alert: "Credential is still used by a remote." and return
     end
     @credential.destroy
