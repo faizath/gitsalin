@@ -28,5 +28,11 @@ Rails.application.routes.draw do
     resources :jobs, only: %i[show], controller: "sync_jobs"
   end
 
+  # Admin area — user management + instance settings (PRD/01 FR-004/071)
+  namespace :admin do
+    resources :users, only: %i[index destroy]
+    patch "registration" => "settings#registration", as: :registration
+  end
+
   root "dashboard#index"
 end

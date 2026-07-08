@@ -66,11 +66,7 @@ class RepositoriesController < ApplicationController
 
   def destroy
     # Cascade: remotes, jobs, logs, and the cache clone (PRD/01 FR-011).
-    @repository.destinations.each(&:destroy)
-    @repository.source_remote&.destroy
-    SyncJob.for_repository(@repository._id, limit: 1000).each(&:destroy)
-    Sync::Cache.new(@repository).destroy!
-    @repository.destroy
+    RepositoryPurge.call(@repository)
     AuditEvent.record(actor: current_user, action: "repository.deleted", target: @repository._id, request: request)
     redirect_to root_path, notice: "Repository deleted."
   end

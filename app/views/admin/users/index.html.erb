@@ -1,0 +1,37 @@
+<% content_for :title, "Admin · Users · gitsalin" %>
+<div class="page-head"><h1>Admin — Users</h1></div>
+
+<section class="panel">
+  <h2>Registration</h2>
+  <div class="kv">
+    <span class="muted">
+      Open registration is <strong><%= @registration_open ? "enabled" : "disabled" %></strong>
+      <% unless @registration_open %>— new signups are invite-only.<% end %>
+    </span>
+    <span class="grow"></span>
+    <%= button_to (@registration_open ? "Disable registration" : "Enable registration"),
+          admin_registration_path, method: :patch,
+          params: { enabled: (!@registration_open).to_s }, class: "btn" %>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Users <span class="muted">(<%= @users.size %>)</span></h2>
+  <ul class="user-list">
+    <% @users.each do |u| %>
+      <li>
+        <span class="user-email"><%= u.email %></span>
+        <span class="badge"><%= u.role %></span>
+        <span class="badge badge-<%= u.status == 'active' ? 'success' : 'failed' %>"><%= u.status %></span>
+        <span class="muted"><%= u.created_at %></span>
+        <span class="grow"></span>
+        <% if u._id == current_user._id %>
+          <span class="muted">you</span>
+        <% else %>
+          <%= button_to "Delete", admin_user_path(u._id), method: :delete, class: "linkbtn",
+                form: { data: { turbo_confirm: "Delete #{u.email}? This also deletes all their repositories and credentials." } } %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

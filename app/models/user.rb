@@ -43,6 +43,15 @@ class User < CouchModel
     where({}, limit: 1).empty?
   end
 
+  # All users, newest first — for the admin user list.
+  def self.recent
+    all.sort_by { |u| u.created_at.to_s }.reverse
+  end
+
+  def self.admins
+    where({ "role" => "admin" })
+  end
+
   def save
     self.email = email.to_s.downcase.strip if email
     super
