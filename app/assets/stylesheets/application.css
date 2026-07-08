@@ -1,10 +1,72 @@
-/*
- * This is a manifest file that'll be compiled into application.css.
- *
- * With Propshaft, assets are served efficiently without preprocessing steps. You can still include
- * application-wide styles in this file, but keep in mind that CSS precedence will follow the standard
- * cascading order, meaning styles declared later in the document or manifest will override earlier ones,
- * depending on specificity.
- *
- * Consider organizing styles into separate files for maintainability.
- */
+/* gitsalin base styles (PRD/08). Minimal, theme-aware, no external deps. */
+:root {
+  --bg: #0f1115; --panel: #171a21; --border: #262b36; --fg: #e6e8ec;
+  --muted: #9aa4b2; --accent: #4f8cff; --ok: #35c46a; --warn: #e0b400;
+  --fail: #e5484d; --idle: #6b7280;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --border: #e3e6ea; --fg: #1a1d23;
+    --muted: #5b6472; --accent: #2563eb;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.site-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel);
+}
+.brand { font-weight: 700; font-size: 18px; color: var(--fg); }
+.site-header nav { display: flex; align-items: center; gap: 14px; }
+.site-header .user { color: var(--muted); font-size: 13px; }
+
+.container { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+
+.flash { padding: 10px 20px; font-size: 14px; }
+.flash-notice { background: rgba(53,196,106,.12); color: var(--ok); }
+.flash-alert { background: rgba(229,72,77,.12); color: var(--fail); }
+
+.page-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.auth-card {
+  max-width: 360px; margin: 48px auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px;
+}
+.auth-card h1 { margin-bottom: 18px; }
+label { display: block; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+input[type=email], input[type=password], input[type=text], input[type=url] {
+  width: 100%; margin-top: 6px; padding: 9px 11px; font-size: 14px;
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.btn, .linkbtn button, button {
+  cursor: pointer; font-size: 14px; padding: 9px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--fg);
+}
+.btn-primary, .auth-card input[type=submit] {
+  background: var(--accent); color: #fff; border-color: transparent; width: 100%;
+}
+.linkbtn button { background: transparent; border: none; color: var(--accent); padding: 0; }
+
+.empty { text-align: center; padding: 48px 0; }
+.repo-list { list-style: none; padding: 0; margin: 0; }
+.repo-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 8px; background: var(--panel);
+}
+.repo-name { font-weight: 600; }
+.health { width: 10px; height: 10px; border-radius: 50%; background: var(--idle); }
+.health-healthy { background: var(--ok); }
+.health-degraded { background: var(--warn); }
+.health-failing { background: var(--fail); }
+.health-never-synced { background: var(--idle); }

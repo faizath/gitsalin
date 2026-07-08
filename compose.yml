@@ -72,6 +72,8 @@ services:
       RAILS_ENV: production
       COUCHDB_URL: http://couchdb:5984
       REDIS_URL: redis://:${KEYDB_PASSWORD}@keydb:6379/0
+      # TLS defaults on for production; override FORCE_SSL=false for local HTTP (PRD/07 §4)
+      FORCE_SSL: ${FORCE_SSL:-true}
     depends_on:
       couchdb:
         condition: service_healthy
@@ -101,6 +103,8 @@ services:
       RAILS_ENV: production
       COUCHDB_URL: http://couchdb:5984
       REDIS_URL: redis://:${KEYDB_PASSWORD}@keydb:6379/0
+      # TLS defaults on for production; override FORCE_SSL=false for local HTTP (PRD/07 §4)
+      FORCE_SSL: ${FORCE_SSL:-true}
     depends_on:
       couchdb:
         condition: service_healthy

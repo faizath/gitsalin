@@ -19,9 +19,23 @@ module Couch
     def ensure!(client = Couch::Client.instance)
       client.ensure_database!
       INDEXES.each do |idx|
-        client.ensure_index(fields: idx[:fields], name: idx[:name])
+        # CouchDB can briefly 500 on index creation right after a database is created
+        # (and two boots may race); retry a few times before giving up.
+        with_retries { client.ensure_index(fields: idx[:fields], name: idx[:name]) }
       end
       true
+    end
+
+    def with_retries(attempts: 5, delay: 0.5)
+      tries = 0
+      begin
+        yield
+      rescue Couch::Error
+        tries += 1
+        raise if tries >= attempts
+        sleep(delay)
+        retry
+      end
     end
   end
 end

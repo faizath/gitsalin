@@ -1,0 +1,23 @@
+<% content_for :title, "Dashboard · gitsalin" %>
+<div class="page-head">
+  <h1>Repositories</h1>
+  <span class="muted">Signed in as <%= current_user.email %></span>
+</div>
+
+<% if @repositories.empty? %>
+  <div class="empty">
+    <p>No repositories yet.</p>
+    <p class="muted">Repository management arrives in the next milestone — mirror a source
+      remote to one or more destinations, additively and safely.</p>
+  </div>
+<% else %>
+  <ul class="repo-list">
+    <% @repositories.each do |repo| %>
+      <li class="repo-row">
+        <span class="health health-<%= repo.health %>"></span>
+        <span class="repo-name"><%= repo.name %></span>
+        <span class="muted"><%= repo.destination_remote_ids.size %> destinations</span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

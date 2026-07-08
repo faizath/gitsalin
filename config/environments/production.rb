@@ -21,11 +21,12 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  config.assume_ssl = true
-
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  # TLS is expected in production behind a terminating reverse proxy (PRD/07 §9), but
+  # can be disabled via FORCE_SSL=false for local/HTTP evaluation (PRD/07 §4). When SSL
+  # is off, do not mark cookies Secure or the session is dropped over plain HTTP.
+  ssl_enabled = ENV.fetch("FORCE_SSL", "true") == "true"
+  config.assume_ssl = ssl_enabled
+  config.force_ssl = ssl_enabled
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
