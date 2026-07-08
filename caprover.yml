@@ -46,6 +46,13 @@ services:
             GITSALIN_MASTER_KEY: $$cap_master_key
             SECRET_KEY_BASE: $$cap_secret_key_base
             FORCE_SSL: $$cap_force_ssl
+            SMTP_ADDRESS: $$cap_smtp_address
+            SMTP_PORT: $$cap_smtp_port
+            SMTP_USER_NAME: $$cap_smtp_user
+            SMTP_PASSWORD: $$cap_smtp_password
+            SMTP_AUTHENTICATION: $$cap_smtp_authentication
+            SMTP_ENABLE_STARTTLS_AUTO: $$cap_smtp_starttls
+            MAIL_FROM: $$cap_mail_from
         volumes:
             - $$cap_appname-git-cache:/var/gitsalin/cache
         caproverExtra:
@@ -67,6 +74,13 @@ services:
             GITSALIN_MASTER_KEY: $$cap_master_key
             SECRET_KEY_BASE: $$cap_secret_key_base
             FORCE_SSL: $$cap_force_ssl
+            SMTP_ADDRESS: $$cap_smtp_address
+            SMTP_PORT: $$cap_smtp_port
+            SMTP_USER_NAME: $$cap_smtp_user
+            SMTP_PASSWORD: $$cap_smtp_password
+            SMTP_AUTHENTICATION: $$cap_smtp_authentication
+            SMTP_ENABLE_STARTTLS_AUTO: $$cap_smtp_starttls
+            MAIL_FROM: $$cap_mail_from
         volumes:
             - $$cap_appname-git-cache:/var/gitsalin/cache
         caproverExtra:
@@ -131,6 +145,40 @@ caproverOneClickApp:
           defaultValue: 'true'
           description: "'true' once HTTPS is enabled for the web app; 'false' for plain HTTP."
           validRegex: /^(true|false)$/
+        - id: $$cap_smtp_address
+          label: SMTP server address
+          description: SMTP host for outgoing sync-result emails. Leave blank to disable email.
+          defaultValue: ''
+          validRegex: /.*/
+        - id: $$cap_smtp_port
+          label: SMTP port
+          defaultValue: '587'
+          validRegex: /^[0-9]{1,5}$/
+        - id: $$cap_smtp_user
+          label: SMTP username
+          description: SMTP auth username (blank if the server needs none).
+          defaultValue: ''
+          validRegex: /.*/
+        - id: $$cap_smtp_password
+          label: SMTP password
+          description: SMTP auth password/token (blank if the server needs none).
+          defaultValue: ''
+          validRegex: /.*/
+        - id: $$cap_smtp_authentication
+          label: SMTP authentication
+          description: SMTP auth method.
+          defaultValue: plain
+          validRegex: /^(plain|login|cram_md5)$/
+        - id: $$cap_smtp_starttls
+          label: SMTP STARTTLS
+          description: Upgrade the connection with STARTTLS when the server supports it.
+          defaultValue: 'true'
+          validRegex: /^(true|false)$/
+        - id: $$cap_mail_from
+          label: Mail From address
+          description: From address on outgoing emails.
+          defaultValue: gitsalin@example.com
+          validRegex: /.{1,}/
     instructions:
         start: >-
             gitsalin mirrors a git repository from a primary remote to others on webhook.
