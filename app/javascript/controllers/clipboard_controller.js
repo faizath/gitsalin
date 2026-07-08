@@ -8,9 +8,12 @@ export default class extends Controller {
 
   copy(event) {
     event.preventDefault()
+    // Capture the button synchronously — event.currentTarget is null by the time
+    // the async clipboard promise resolves (the event dispatch is already over).
+    const btn = event.currentTarget
     const text = this.sourceTarget.textContent.trim()
     const done = () => {
-      this.flash(event.currentTarget)
+      this.flash(btn)
       this.toast("Webhook URL copied to clipboard")
     }
     if (navigator.clipboard && window.isSecureContext) {
@@ -47,6 +50,7 @@ export default class extends Controller {
   }
 
   flash(btn) {
+    if (!btn) return
     const original = btn.textContent
     btn.textContent = "Copied!"
     setTimeout(() => { btn.textContent = original }, 1500)
