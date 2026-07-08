@@ -1,0 +1,62 @@
+# A repository to mirror: one source + N destinations + sync policy (PRD/03 §repository).
+# The webhook is addressed by an opaque token (not the _id) and verified with an
+# HMAC secret stored encrypted (PRD/05 §2, PRD/06 §7).
+class Repository < CouchModel
+  HEALTH = %w[healthy degraded failing never-synced].freeze
+
+  couch_type "repository"
+
+  attribute :owner_id, :name, :description,
+            :source_remote_id, :destination_remote_ids,
+            :webhook_token, :sync_config, :cache_path,
+            :health, :last_synced_at
+  encrypts_secret :webhook_secret
+
+  validates :owner_id, :name, presence: true
+
+  def initialize(attrs = {})
+    super
+    self.destination_remote_ids ||= []
+    self.health ||= "never-synced"
+    self.webhook_token ||= SecureRandom.urlsafe_base64(24)
+    self.webhook_secret ||= SecureRandom.hex(32)
+    self.sync_config ||= default_sync_config
+  end
+
+  def default_sync_config
+    {
+      "include_branches" => ["*"],
+      "exclude_branches" => [],
+      "include_tags" => ["*"],
+      "exclude_tags" => [],
+      "allow_non_fast_forward" => false, # deletions ALWAYS disabled (PRD/04 §10)
+      "poll" => { "enabled" => false, "interval_seconds" => 900 },
+    }
+  end
+
+  def source_remote
+    @source_remote ||= (Remote.find(source_remote_id) if source_remote_id)
+  end
+
+  def destinations
+    Remote.for_repository(_id, role: "destination")
+  end
+
+  def enabled_destinations
+    destinations.select { |d| d.enabled }
+  end
+
+  def default_cache_path
+    "/var/gitsalin/cache/#{_id.tr(':', '-')}.git"
+  end
+
+  # Overrides the `attribute :cache_path` reader: fall back to a computed path
+  # once the record has an _id. @cache_path is the same ivar the writer sets.
+  def cache_path
+    @cache_path ||= (default_cache_path if _id)
+  end
+
+  def self.find_by_webhook_token(token)
+    where({ "webhook_token" => token }, limit: 1).first
+  end
+end
