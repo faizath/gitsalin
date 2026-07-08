@@ -1,0 +1,80 @@
+<% content_for :title, "#{@repository.name} · gitsalin" %>
+<% webhook_url = "#{Gitsalin.config.base_url}/webhooks/#{@repository.webhook_token}" %>
+
+<div class="page-head">
+  <div>
+    <h1><span class="health health-<%= @repository.health %>"></span> <%= @repository.name %></h1>
+    <span class="muted"><%= @repository.description %></span>
+  </div>
+  <div class="actions">
+    <%= button_to "Sync now", sync_repository_path(@repository._id), method: :post, class: "btn btn-primary inline" %>
+    <%= link_to "Edit", edit_repository_path(@repository._id), class: "btn" %>
+    <%= button_to "Delete", repository_path(@repository._id), method: :delete, class: "btn btn-danger",
+          form: { data: { turbo_confirm: "Delete this repository? This never touches the real git hosts." } } %>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Source</h2>
+  <% if @source %>
+    <div class="kv"><code><%= @source.url %></code> <span class="muted"><%= @source.transport %><%= " · #{@source.credential.name}" if @source.credential %></span></div>
+  <% else %>
+    <p class="muted">No source configured.</p>
+  <% end %>
+  <h3>Webhook</h3>
+  <p class="muted">POST here from your source host on push; HMAC-signed with the repo secret (PRD/05 §2).</p>
+  <div class="kv"><code><%= webhook_url %></code></div>
+</section>
+
+<section class="panel">
+  <h2>Destinations</h2>
+  <% if @destinations.empty? %>
+    <p class="muted">No destinations yet.</p>
+  <% else %>
+    <ul class="dest-list">
+      <% @destinations.each do |d| %>
+        <li>
+          <span class="health health-<%= d.last_status == 'success' ? 'healthy' : (d.last_status == 'failed' ? 'failing' : 'never-synced') %>"></span>
+          <span class="dest-name"><%= d.name %></span>
+          <code class="muted"><%= d.url %></code>
+          <% if d.last_error %><span class="err"><%= d.last_error %></span><% end %>
+          <span class="grow"></span>
+          <%= button_to "Test", test_repository_remote_path(@repository._id, d._id), method: :post, class: "linkbtn" %>
+          <%= button_to "Remove", repository_remote_path(@repository._id, d._id), method: :delete, class: "linkbtn" %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <details class="add-dest">
+    <summary>+ Add destination</summary>
+    <%= form_with url: repository_remotes_path(@repository._id), method: :post, scope: :remote, local: true do |f| %>
+      <label>Name <%= f.text_field :name, placeholder: "GitLab mirror" %></label>
+      <label>URL <%= f.text_field :url, required: true, placeholder: "https://gitlab.com/acme/app.git" %></label>
+      <label>Credential
+        <%= f.select :credential_id,
+            options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }) %>
+      </label>
+      <%= f.submit "Add destination", class: "btn" %>
+    <% end %>
+  </details>
+</section>
+
+<section class="panel">
+  <h2>Recent syncs</h2>
+  <% if @jobs.empty? %>
+    <p class="muted">No syncs yet — trigger one with “Sync now”.</p>
+  <% else %>
+    <ul class="job-list">
+      <% @jobs.each do |job| %>
+        <li>
+          <span class="badge badge-<%= job.status %>"><%= job.status %></span>
+          <span class="muted"><%= job.trigger %></span>
+          <%= link_to "view", repository_job_path(@repository._id, job._id) %>
+          <span class="grow"></span>
+          <span class="muted"><%= job.finished_at || job.queued_at %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

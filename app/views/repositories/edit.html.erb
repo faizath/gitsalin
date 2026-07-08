@@ -1,0 +1,25 @@
+<% content_for :title, "Edit #{@repository.name} · gitsalin" %>
+<div class="page-head"><h1>Edit <%= @repository.name %></h1></div>
+
+<%= form_with url: repository_path(@repository._id), method: :patch, scope: :repository, local: true, class: "form-card" do |f| %>
+  <label>Name <%= f.text_field :name, value: @repository.name, required: true %></label>
+  <label>Description <%= f.text_field :description, value: @repository.description %></label>
+
+  <h2>Sync policy</h2>
+  <label class="checkbox">
+    <%= f.check_box :allow_non_fast_forward, { checked: @repository.sync_config["allow_non_fast_forward"] }, "1", "0" %>
+    Allow non-fast-forward updates (force). Deletions remain disabled regardless.
+  </label>
+  <label class="checkbox">
+    <%= f.check_box :poll_enabled, { checked: @repository.sync_config.dig("poll", "enabled") }, "1", "0" %>
+    Enable scheduled polling
+  </label>
+  <label>Poll interval (seconds)
+    <%= f.number_field :poll_interval_seconds, value: @repository.sync_config.dig("poll", "interval_seconds"), min: 300 %>
+  </label>
+
+  <div class="form-actions">
+    <%= f.submit "Save", class: "btn btn-primary" %>
+    <%= link_to "Cancel", repository_path(@repository._id), class: "btn" %>
+  </div>
+<% end %>

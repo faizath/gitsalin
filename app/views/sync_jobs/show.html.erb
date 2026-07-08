@@ -1,0 +1,34 @@
+<% content_for :title, "Sync job · gitsalin" %>
+<div class="page-head">
+  <div>
+    <h1><span class="badge badge-<%= @job.status %>"><%= @job.status %></span> sync job</h1>
+    <span class="muted"><%= @job.trigger %> · <%= @job.started_at %> → <%= @job.finished_at %>
+      <% if @job.duration_ms %>(<%= @job.duration_ms %> ms)<% end %></span>
+  </div>
+  <%= link_to "← back", repository_path(@repository._id), class: "btn" %>
+</div>
+
+<section class="panel">
+  <h2>Destinations</h2>
+  <ul class="dest-list">
+    <% @job.destinations.each do |d| %>
+      <% remote = @remotes[d["remote_id"]] %>
+      <li>
+        <span class="badge badge-<%= d['status'] %>"><%= d["status"] %></span>
+        <span class="dest-name"><%= remote&.name || d["remote_id"] %></span>
+        <% if d["pushed"] %><span class="muted">+<%= d.dig("pushed", "branches") %> branches, +<%= d.dig("pushed", "tags") %> tags</span><% end %>
+        <% if d["error"] %><span class="err"><%= d["error"] %> (attempt <%= d["attempts"] %>)</span><% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<section class="panel">
+  <h2>Log <span class="muted">(redacted)</span></h2>
+  <% if @log && @log.lines.any? %>
+    <pre class="log"><% @log.lines.each do |l| %><span class="log-<%= l["level"] %>"><%= l["ts"] %>  <%= l["level"] %>  <%= l["msg"] %></span>
+<% end %></pre>
+  <% else %>
+    <p class="muted">No log lines.</p>
+  <% end %>
+</section>

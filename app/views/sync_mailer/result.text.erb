@@ -1,0 +1,14 @@
+gitsalin sync result
+=====================
+
+Repository: <%= @repo %>
+Status:     <%= @status %>
+Trigger:    <%= @payload.dig("job", "trigger") %>
+Finished:   <%= @payload.dig("job", "finished_at") %>
+
+Destinations:
+<% @payload["destinations"].each do |d| -%>
+  - <%= d["status"] %><%= d["error"] ? " (#{d['error']})" : "" %>
+<% end -%>
+
+View: <%= @payload["url"] %>

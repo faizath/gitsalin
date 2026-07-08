@@ -1,22 +1,28 @@
 <% content_for :title, "Dashboard · gitsalin" %>
 <div class="page-head">
   <h1>Repositories</h1>
-  <span class="muted">Signed in as <%= current_user.email %></span>
+  <div class="actions">
+    <%= link_to "Credentials", credentials_path, class: "btn" %>
+    <%= link_to "+ New repository", new_repository_path, class: "btn btn-primary inline" %>
+  </div>
 </div>
 
 <% if @repositories.empty? %>
   <div class="empty">
     <p>No repositories yet.</p>
-    <p class="muted">Repository management arrives in the next milestone — mirror a source
-      remote to one or more destinations, additively and safely.</p>
+    <p class="muted">Add your first repository to mirror a source remote to one or more
+      destinations — additively and safely.</p>
+    <%= link_to "Add a repository", new_repository_path, class: "btn btn-primary inline" %>
   </div>
 <% else %>
   <ul class="repo-list">
     <% @repositories.each do |repo| %>
       <li class="repo-row">
-        <span class="health health-<%= repo.health %>"></span>
-        <span class="repo-name"><%= repo.name %></span>
+        <span class="health health-<%= repo.health %>" title="<%= repo.health %>"></span>
+        <%= link_to repo.name, repository_path(repo._id), class: "repo-name" %>
         <span class="muted"><%= repo.destination_remote_ids.size %> destinations</span>
+        <span class="grow"></span>
+        <span class="muted"><%= repo.last_synced_at ? "synced #{time_ago_in_words(Time.parse(repo.last_synced_at))} ago" : "never synced" %></span>
       </li>
     <% end %>
   </ul>

@@ -1,0 +1,33 @@
+<% content_for :title, "New repository · gitsalin" %>
+<div class="page-head"><h1>New repository</h1></div>
+
+<%= form_with url: repositories_path, method: :post, scope: :repository, local: true, class: "form-card" do |f| %>
+  <h2>Basics</h2>
+  <label>Name <%= f.text_field :name, required: true, placeholder: "acme/app" %></label>
+  <label>Description <%= f.text_field :description %></label>
+
+  <h2>Source remote</h2>
+  <p class="muted">The authoritative repository gitsalin reads from (any git URL).</p>
+  <label>Source URL <%= f.text_field :source_url, required: true, placeholder: "https://github.com/acme/app.git" %></label>
+  <label>Credential
+    <%= f.select :source_credential_id,
+        options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }) %>
+  </label>
+
+  <h2>First destination <span class="muted">(optional — add more later)</span></h2>
+  <label>Destination URL <%= f.text_field :destination_url, placeholder: "git@gitlab.com:acme/app.git" %></label>
+  <label>Credential
+    <%= f.select :destination_credential_id,
+        options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }) %>
+  </label>
+
+  <div class="form-actions">
+    <%= f.submit "Create repository", class: "btn btn-primary" %>
+    <%= link_to "Cancel", root_path, class: "btn" %>
+  </div>
+<% end %>
+
+<% if @credentials.empty? %>
+  <p class="muted">No credentials yet. You can add private-remote credentials from
+    <%= link_to "the credentials page", credentials_path %>.</p>
+<% end %>

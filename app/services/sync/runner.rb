@@ -110,6 +110,7 @@ module Sync
 
       update_repository_health(status)
       schedule_retries(results)
+      Sync::Notifier.dispatch(@job, @repository)
       status
     end
 
