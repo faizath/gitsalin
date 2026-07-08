@@ -82,7 +82,13 @@ module Sync
 
     def record_destination(dest, result, log)
       level = result.status == "success" ? :info : :error
-      detail = result.status == "success" ? "ok (#{result.pushed})" : result.error
+      detail = if result.status != "success"
+                 result.error
+               elsif result.up_to_date
+                 "up to date (nothing to push)"
+               else
+                 "ok (#{result.pushed})"
+               end
       log.append(level: level, msg: "push #{dest.name}: #{detail}")
       dest.last_status = result.status == "success" ? "success" : "failed"
       dest.last_synced_at = Time.now.utc.iso8601
