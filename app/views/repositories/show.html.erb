@@ -36,15 +36,18 @@
   <% else %>
     <ul class="dest-list">
       <% @destinations.each do |d| %>
-        <li>
-          <span class="health health-<%= d.last_status == 'success' ? 'healthy' : (d.last_status == 'failed' ? 'failing' : 'never-synced') %>"></span>
-          <span class="dest-name"><%= d.name %></span>
-          <code class="muted"><%= d.url %></code>
-          <% if d.last_error %><span class="err"><%= d.last_error %></span><% end %>
-          <span class="grow"></span>
-          <%= button_to "Test", test_repository_remote_path(@repository._id, d._id), method: :post, class: "linkbtn" %>
+        <li class="dest-item">
+          <div class="dest-row">
+            <span class="health health-<%= d.last_status == 'success' ? 'healthy' : (d.last_status == 'failed' ? 'failing' : 'never-synced') %>"></span>
+            <span class="dest-name"><%= d.name %></span>
+            <code class="muted"><%= d.url %></code>
+            <% if d.last_error %><span class="err"><%= d.last_error %></span><% end %>
+            <span class="grow"></span>
+            <%= button_to "Test", test_repository_remote_path(@repository._id, d._id), method: :post, class: "linkbtn" %>
+            <%= button_to "Remove", repository_remote_path(@repository._id, d._id), method: :delete, class: "linkbtn" %>
+          </div>
           <details class="edit-dest">
-            <summary class="linkbtn">Edit</summary>
+            <summary>Edit</summary>
             <%= form_with url: repository_remote_path(@repository._id, d._id), method: :patch, scope: :remote, local: true do |f| %>
               <label>Name <%= f.text_field :name, value: d.name, placeholder: "GitLab mirror" %></label>
               <label>URL <%= f.text_field :url, value: d.url, required: true %></label>
@@ -55,7 +58,6 @@
               <%= f.submit "Save", class: "btn" %>
             <% end %>
           </details>
-          <%= button_to "Remove", repository_remote_path(@repository._id, d._id), method: :delete, class: "linkbtn" %>
         </li>
       <% end %>
     </ul>

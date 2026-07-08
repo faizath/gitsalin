@@ -106,7 +106,13 @@ textarea {
 .dest-name, .cred-name { font-weight: 600; }
 .err { color: var(--fail); font-size: 12px; }
 .add-dest { margin-top: 12px; }
-.add-dest summary { cursor: pointer; color: var(--accent); }
+.add-dest summary, .edit-dest summary { cursor: pointer; color: var(--accent); }
+
+/* Destination rows stack the edit form under the name/URL line. */
+.dest-list li.dest-item { flex-direction: column; align-items: stretch; gap: 8px; }
+.dest-row { display: flex; align-items: center; gap: 10px; }
+.edit-dest summary { font-size: 13px; }
+.edit-dest[open] { padding-top: 4px; }
 
 .badge {
   font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
