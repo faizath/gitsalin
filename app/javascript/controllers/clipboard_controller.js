@@ -5,6 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // execCommand for plain-HTTP deployments, then flashes "Copied!" on the button.
 export default class extends Controller {
   static targets = ["source"]
+  static values = { message: { type: String, default: "Copied to clipboard" } }
 
   copy(event) {
     event.preventDefault()
@@ -14,7 +15,7 @@ export default class extends Controller {
     const text = this.sourceTarget.textContent.trim()
     const done = () => {
       this.flash(btn)
-      this.toast("Webhook URL copied to clipboard")
+      this.toast(this.messageValue)
     }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done).catch(() => this.fallback(text, done))

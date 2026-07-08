@@ -116,7 +116,8 @@ textarea {
 .dest-name, .cred-name { font-weight: 600; }
 .err { color: var(--fail); font-size: 12px; }
 .add-dest { margin-top: 12px; }
-.add-dest summary, .edit-dest summary { cursor: pointer; color: var(--accent); }
+.add-dest summary, .edit-dest summary, .reveal-secret summary { cursor: pointer; color: var(--accent); }
+.reveal-secret { margin-top: 10px; }
 
 /* Destination rows stack the edit form under the name/URL line. */
 .dest-list li.dest-item { flex-direction: column; align-items: stretch; gap: 8px; }
