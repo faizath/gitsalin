@@ -9,12 +9,29 @@ export default class extends Controller {
   copy(event) {
     event.preventDefault()
     const text = this.sourceTarget.textContent.trim()
-    const done = () => this.flash(event.currentTarget)
+    const done = () => {
+      this.flash(event.currentTarget)
+      this.toast("Webhook URL copied to clipboard")
+    }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done).catch(() => this.fallback(text, done))
     } else {
       this.fallback(text, done)
     }
+  }
+
+  // Floating success toast, styled with the app's existing .flash-notice classes.
+  toast(message) {
+    const el = document.createElement("div")
+    el.className = "toast flash flash-notice"
+    el.setAttribute("role", "status")
+    el.textContent = message
+    document.body.appendChild(el)
+    requestAnimationFrame(() => el.classList.add("show"))
+    setTimeout(() => {
+      el.classList.remove("show")
+      setTimeout(() => el.remove(), 200)
+    }, 2000)
   }
 
   fallback(text, done) {
