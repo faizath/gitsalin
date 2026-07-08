@@ -77,7 +77,7 @@ caproverOneClickApp:
         - id: $$cap_version
           label: gitsalin image version tag
           description: Tag of ghcr.io/faizath/gitsalin to deploy (web + worker share it).
-          defaultValue: 1.0.0
+          defaultValue: 1.0.1
           validRegex: /.{1,}/
         - id: $$cap_couchdb_version
           label: CouchDB image tag

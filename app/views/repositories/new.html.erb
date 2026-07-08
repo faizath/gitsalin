@@ -15,6 +15,7 @@
   </label>
 
   <h2>First destination <span class="muted">(optional — add more later)</span></h2>
+  <label>Name <%= f.text_field :destination_name, placeholder: "GitLab mirror" %></label>
   <label>Destination URL <%= f.text_field :destination_url, placeholder: "git@gitlab.com:acme/app.git" %></label>
   <label>Credential
     <%= f.select :destination_credential_id,
