@@ -15,14 +15,14 @@ Rails.application.routes.draw do
   post "webhooks/:token" => "webhooks#receive", as: :webhook
 
   # Credentials vault (PRD/01 FR-022/023, PRD/08 §8)
-  resources :credentials, only: %i[index new create destroy] do
+  resources :credentials, only: %i[index new create edit update destroy] do
     collection { post :generate_ssh }
   end
 
   # Repositories + nested remotes, sync, jobs (PRD/08 §4/§5/§6)
   resources :repositories do
     member { post :sync }
-    resources :remotes, only: %i[create destroy] do
+    resources :remotes, only: %i[create update destroy] do
       member { post :test }
     end
     resources :jobs, only: %i[show], controller: "sync_jobs"

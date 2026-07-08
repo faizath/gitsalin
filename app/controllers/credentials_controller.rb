@@ -1,7 +1,7 @@
 # Credential vault: create PAT/HTTPS tokens or SSH deploy keys (PRD/01 FR-022/023/026).
 # Secrets are write-only in the UI; only fingerprints/public keys are ever redisplayed.
 class CredentialsController < ApplicationController
-  before_action :set_credential, only: %i[destroy]
+  before_action :set_credential, only: %i[edit update destroy]
 
   def index
     @credentials = Credential.for_owner(current_user._id)
@@ -51,6 +51,33 @@ class CredentialsController < ApplicationController
       redirect_to credentials_path, notice: "SSH key generated. Add this public key to your remote:\n#{pub}"
     else
       redirect_to new_credential_path(auth_type: "ssh"), alert: @credential.errors.full_messages.to_sentence
+    end
+  end
+
+  def edit; end
+
+  # Rename/re-username a credential and optionally rotate its secret. The secret is
+  # only replaced when a new value is supplied — a blank token/key keeps the existing
+  # one (find already decrypted it, and save re-encrypts it unchanged). auth_type is
+  # immutable here (changing type is out of scope).
+  def update
+    @credential.name = params.dig(:credential, :name)
+    @credential.username = params.dig(:credential, :username)
+
+    if @credential.ssh?
+      new_key = params.dig(:credential, :private_key)
+      apply_ssh_key(new_key) if new_key.present?
+    else
+      token = params.dig(:credential, :token)
+      @credential.secret = token if token.present?
+    end
+
+    if @credential.errors.empty? && @credential.save
+      AuditEvent.record(actor: current_user, action: "credential.updated", target: @credential._id, request: request)
+      redirect_to credentials_path, notice: "Credential updated."
+    else
+      flash.now[:alert] = @credential.errors.full_messages.to_sentence.presence || "Update failed."
+      render :edit, status: :unprocessable_entity
     end
   end
 

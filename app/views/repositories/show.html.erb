@@ -43,6 +43,18 @@
           <% if d.last_error %><span class="err"><%= d.last_error %></span><% end %>
           <span class="grow"></span>
           <%= button_to "Test", test_repository_remote_path(@repository._id, d._id), method: :post, class: "linkbtn" %>
+          <details class="edit-dest">
+            <summary class="linkbtn">Edit</summary>
+            <%= form_with url: repository_remote_path(@repository._id, d._id), method: :patch, scope: :remote, local: true do |f| %>
+              <label>Name <%= f.text_field :name, value: d.name, placeholder: "GitLab mirror" %></label>
+              <label>URL <%= f.text_field :url, value: d.url, required: true %></label>
+              <label>Credential
+                <%= f.select :credential_id,
+                    options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }, d.credential_id) %>
+              </label>
+              <%= f.submit "Save", class: "btn" %>
+            <% end %>
+          </details>
           <%= button_to "Remove", repository_remote_path(@repository._id, d._id), method: :delete, class: "linkbtn" %>
         </li>
       <% end %>

@@ -1,7 +1,7 @@
 # Add/remove destinations and test remote connectivity (PRD/01 FR-021/025/032).
 class RemotesController < ApplicationController
   before_action :set_repository
-  before_action :set_remote, only: %i[destroy test]
+  before_action :set_remote, only: %i[update destroy test]
 
   def create
     remote = Remote.new(owner_id: current_user._id, repository_id: @repository._id,
@@ -14,6 +14,20 @@ class RemotesController < ApplicationController
       redirect_to repository_path(@repository._id), notice: "Destination added."
     else
       redirect_to repository_path(@repository._id), alert: remote.errors.full_messages.to_sentence
+    end
+  end
+
+  # Edit a destination's name, URL, and credential in place. Recompute transport
+  # after the URL may have changed (Remote derives it only on initialize).
+  def update
+    @remote.name = params.dig(:remote, :name).presence || "destination"
+    @remote.url = params.dig(:remote, :url)
+    @remote.credential_id = params.dig(:remote, :credential_id).presence
+    @remote.transport = @remote.derive_transport
+    if @remote.save
+      redirect_to repository_path(@repository._id), notice: "Destination updated."
+    else
+      redirect_to repository_path(@repository._id), alert: @remote.errors.full_messages.to_sentence
     end
   end
 
