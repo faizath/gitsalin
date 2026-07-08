@@ -11,7 +11,7 @@ Rails.application.routes.draw do
   get  "register" => "registrations#new"
   post "register" => "registrations#create"
 
-  # Inbound webhook — opaque per-repo token, HMAC-verified (PRD/05 §2, PRD/01 FR-040)
+  # Inbound webhook — opaque per-repo token, HMAC-verified (PRD/01 FR-040)
   post "webhooks/:token" => "webhooks#receive", as: :webhook
 
   # Credentials vault (PRD/01 FR-022/023, PRD/08 §8)

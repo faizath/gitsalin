@@ -1,4 +1,4 @@
-# Inbound webhook endpoint (PRD/01 FR-040, PRD/05 §2). Addressed by an opaque per-repo
+# Inbound webhook endpoint (PRD/01 FR-040). Addressed by an opaque per-repo
 # token; the raw body is HMAC-verified before any sync is enqueued. Fast-ack: persist a
 # queued job and return 202 without doing git work.
 class WebhooksController < ActionController::Base

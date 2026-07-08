@@ -1,6 +1,6 @@
 # A repository to mirror: one source + N destinations + sync policy (PRD/03 §repository).
 # The webhook is addressed by an opaque token (not the _id) and verified with an
-# HMAC secret stored encrypted (PRD/05 §2, PRD/06 §7).
+# HMAC secret stored encrypted (PRD/06 §7).
 class Repository < CouchModel
   HEALTH = %w[healthy degraded failing never-synced].freeze
 

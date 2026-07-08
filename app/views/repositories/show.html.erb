@@ -1,5 +1,5 @@
 <% content_for :title, "#{@repository.name} · gitsalin" %>
-<% webhook_url = "#{Gitsalin.config.base_url}/webhooks/#{@repository.webhook_token}" %>
+<% webhook_url = "#{request.base_url}/webhooks/#{@repository.webhook_token}" %>
 
 <div class="page-head">
   <div>
@@ -22,7 +22,7 @@
     <p class="muted">No source configured.</p>
   <% end %>
   <h3>Webhook</h3>
-  <p class="muted">POST here from your source host on push; HMAC-signed with the repo secret (PRD/05 §2).</p>
+  <p class="muted">POST here from your source host on push; HMAC-signed with the repo secret.</p>
   <div class="kv" data-controller="clipboard">
     <code data-clipboard-target="source"><%= webhook_url %></code>
     <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
