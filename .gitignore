@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Rails secrets — master key decrypts credentials; never commit (PRD/06 §1)
+/config/master.key
+/config/credentials/*.key
+
 # Rails (populated once the app is scaffolded)
 /app-*/tmp/
 /log/*.log

@@ -1,0 +1,6 @@
+# Sidekiq worker configuration (PRD/04). Concurrency is tunable via env per PRD/07 §4.
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 5) %>
+:queues:
+  - default
+  - sync
+  - notifications
