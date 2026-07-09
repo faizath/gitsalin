@@ -47,6 +47,19 @@ class ApplicationTool < FastMcp::Tool
     credential
   end
 
+  # Shared owner-scoped lookup for the destination (Remote, role: "destination")
+  # tools. Mirrors Api::V1::DestinationsController#set_destination: checks both
+  # repository ownership and that the remote actually belongs to that repository
+  # and is a destination (not the source remote).
+  def find_owned_destination(repository_id, id)
+    repository = find_owned_repository(repository_id)
+    remote = Remote.find(id)
+    if remote.nil? || remote.repository_id != repository._id || !remote.destination?
+      raise "Destination not found"
+    end
+    remote
+  end
+
   # Mirrors Api::V1::CredentialsController#apply_secret: auth_type is immutable,
   # a blank/omitted secret leaves the existing one untouched.
   def apply_credential_secret(credential, token: nil, private_key: nil)

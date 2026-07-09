@@ -31,6 +31,27 @@ class Remote < CouchModel
     @credential ||= (Credential.find(credential_id) if credential_id)
   end
 
+  # Non-secret representation for display / API. Nests a reduced, non-secret view
+  # of the backing credential (never the encrypted `secret`) so callers can see
+  # which credential authenticates this destination without a second lookup.
+  def public_attributes
+    {
+      "id" => _id,
+      "repository_id" => repository_id,
+      "role" => role,
+      "name" => name,
+      "url" => url,
+      "transport" => transport,
+      "enabled" => enabled,
+      "last_status" => last_status,
+      "last_synced_at" => last_synced_at,
+      "last_error" => last_error,
+      "credential" => credential&.public_attributes,
+      "created_at" => created_at,
+      "updated_at" => updated_at,
+    }
+  end
+
   def derive_transport
     return nil if url.blank?
     url.to_s.start_with?("http://", "https://") ? "https" : "ssh"
