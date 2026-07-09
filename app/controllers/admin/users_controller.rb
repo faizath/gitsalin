@@ -13,16 +13,9 @@ module Admin
     # delete the last remaining admin. Owned repositories are torn down via the same
     # RepositoryPurge used by the owner-facing delete, plus the user's credentials.
     def destroy
-      if @user._id == current_user._id
-        redirect_to admin_users_path, alert: "You can't delete your own account." and return
-      end
-      if @user.admin? && User.admins.count <= 1
-        redirect_to admin_users_path, alert: "Can't delete the last admin." and return
-      end
+      result = UserDeletion.call(@user, actor: current_user)
+      return redirect_to(admin_users_path, alert: result.error) unless result.ok?
 
-      Repository.for_owner(@user._id).each { |repo| RepositoryPurge.call(repo) }
-      Credential.for_owner(@user._id).each(&:destroy)
-      @user.destroy
       AuditEvent.record(actor: current_user, action: "user.deleted", target: @user._id, request: request)
       redirect_to admin_users_path, notice: "User deleted."
     end

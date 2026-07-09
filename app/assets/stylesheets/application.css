@@ -123,6 +123,9 @@ textarea {
 /* Destination rows stack the edit form under the name/URL line. */
 .dest-list li.dest-item { flex-direction: column; align-items: stretch; gap: 8px; }
 .dest-row { display: flex; align-items: center; gap: 10px; }
+
+/* API key rows stack the one-time token reveal under the name/prefix line. */
+.cred-list li.key-row { flex-direction: column; align-items: stretch; gap: 8px; }
 .edit-dest summary { font-size: 13px; }
 .edit-dest[open] { padding-top: 4px; }
 

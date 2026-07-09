@@ -67,4 +67,19 @@ class Repository < CouchModel
   def self.find_by_webhook_token(token)
     where({ "webhook_token" => token }, limit: 1).first
   end
+
+  # Non-secret representation for the API — never exposes `webhook_secret`.
+  def public_attributes
+    {
+      "id" => _id,
+      "name" => name,
+      "description" => description,
+      "health" => health,
+      "webhook_token" => webhook_token,
+      "webhook_signature_required" => webhook_signature_required?,
+      "last_synced_at" => last_synced_at,
+      "created_at" => created_at,
+      "updated_at" => updated_at,
+    }
+  end
 end

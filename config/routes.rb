@@ -19,6 +19,19 @@ Rails.application.routes.draw do
     collection { post :generate_ssh }
   end
 
+  # Developer API key management (create/rotate/delete bearer tokens for /api/v1).
+  resources :api_keys, only: %i[index create destroy] do
+    member { post :rotate }
+  end
+
+  # Developer API — bearer-token authenticated, no session (see Api::V1::BaseController).
+  namespace :api do
+    namespace :v1 do
+      resources :repositories, except: []
+      resources :users, only: %i[index show create update destroy]
+    end
+  end
+
   # Repositories + nested remotes, sync, jobs (PRD/08 §4/§5/§6)
   resources :repositories do
     member do

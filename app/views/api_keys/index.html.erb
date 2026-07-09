@@ -1,0 +1,50 @@
+<% content_for :title, "API keys · gitsalin" %>
+
+<div class="page-head">
+  <h1>API keys</h1>
+</div>
+
+<section class="panel">
+  <p class="muted">
+    Use a key as a bearer token: <code>Authorization: Bearer &lt;key&gt;</code> against
+    <code>/api/v1/repositories</code> (your own repos) and, for admin accounts,
+    <code>/api/v1/users</code>. The full key is shown only once, right after you create or
+    rotate it — copy it immediately.
+  </p>
+
+  <% if @api_keys.empty? %>
+    <p class="muted">No API keys yet.</p>
+  <% else %>
+    <ul class="cred-list">
+      <% @api_keys.each do |key| %>
+        <li class="key-row">
+          <div class="dest-row">
+            <span class="cred-name"><%= key.name %></span>
+            <code class="muted"><%= key.token_prefix %>…</code>
+            <span class="muted">last used: <%= key.last_used_at || "never" %></span>
+            <span class="grow"></span>
+            <%= button_to "Rotate", rotate_api_key_path(key._id), method: :post, class: "linkbtn",
+                  form: { data: { turbo_confirm: "Rotate this key? The current key will stop working immediately." } } %>
+            <%= button_to "Delete", api_key_path(key._id), method: :delete, class: "linkbtn",
+                  form: { data: { turbo_confirm: "Delete this API key? Anything using it will stop working immediately." } } %>
+          </div>
+          <% if flash[:new_api_key_id] == key._id %>
+            <div class="kv" data-controller="clipboard" data-clipboard-message-value="API key copied to clipboard">
+              <code data-clipboard-target="source"><%= flash[:new_api_key_token] %></code>
+              <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
+              <span class="warn-text">Copy this now — it won't be shown again.</span>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <details class="add-dest">
+    <summary>+ New API key</summary>
+    <%= form_with url: api_keys_path, method: :post, scope: :api_key, local: true do |f| %>
+      <label>Name <%= f.text_field :name, required: true, placeholder: "ci" %></label>
+      <%= f.submit "Create key", class: "btn" %>
+    <% end %>
+  </details>
+</section>

@@ -52,6 +52,11 @@ class User < CouchModel
     where({ "role" => "admin" })
   end
 
+  # Non-secret representation for the API — never exposes password_digest.
+  def public_attributes
+    { "id" => _id, "email" => email, "role" => role, "status" => status, "created_at" => created_at }
+  end
+
   def save
     self.email = email.to_s.downcase.strip if email
     super
