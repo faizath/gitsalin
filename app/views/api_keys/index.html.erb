@@ -29,10 +29,42 @@
                   form: { data: { turbo_confirm: "Delete this API key? Anything using it will stop working immediately." } } %>
           </div>
           <% if flash[:new_api_key_id] == key._id %>
+            <% new_token = flash[:new_api_key_token]
+               mcp_sse_url = "#{request.base_url}/mcp/sse"
+               mcp_http_url = "#{request.base_url}/api/mcp-http"
+               mcp_config = {
+                 "mcpServers" => {
+                   "gitsalin" => {
+                     "type" => "sse",
+                     "url" => mcp_sse_url,
+                     "headers" => { "Authorization" => "Bearer #{new_token}" },
+                   },
+                 },
+               } %>
             <div class="kv" data-controller="clipboard" data-clipboard-message-value="API key copied to clipboard">
-              <code data-clipboard-target="source"><%= flash[:new_api_key_token] %></code>
+              <code data-clipboard-target="source"><%= new_token %></code>
               <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
               <span class="warn-text">Copy this now — it won't be shown again.</span>
+            </div>
+
+            <p class="muted">MCP client config (Claude Desktop, Cursor, etc.):</p>
+            <div class="kv" data-controller="clipboard" data-clipboard-message-value="MCP config copied to clipboard">
+              <pre class="log"><code data-clipboard-target="source"><%= JSON.pretty_generate(mcp_config) %></code></pre>
+              <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
+            </div>
+
+            <p class="muted">Claude Code CLI:</p>
+            <div class="kv" data-controller="clipboard" data-clipboard-message-value="Claude Code command copied to clipboard">
+              <pre class="log"><code data-clipboard-target="source">claude mcp add --transport sse gitsalin <%= mcp_sse_url %> --header "Authorization: Bearer <%= new_token %>"</code></pre>
+              <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
+            </div>
+
+            <p class="muted">Codex — append to <code>~/.codex/config.toml</code>:</p>
+            <div class="kv" data-controller="clipboard" data-clipboard-message-value="Codex config copied to clipboard">
+              <pre class="log"><code data-clipboard-target="source">[mcp_servers.gitsalin]
+url = "<%= mcp_http_url %>"
+http_headers = { "Authorization" = "Bearer <%= new_token %>" }</code></pre>
+              <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
             </div>
           <% end %>
         </li>
