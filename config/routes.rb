@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       resources :repositories, except: [] do
         resources :destinations, only: %i[index show create], controller: "destinations"
       end
+      resources :repository_syncs, only: %i[create]
       resources :users, only: %i[index show create update destroy]
       resources :credentials, only: %i[index show create update destroy]
     end
