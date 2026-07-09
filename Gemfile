@@ -28,6 +28,8 @@ gem "connection_pool", "~> 2.5"
 gem "bcrypt", "~> 3.1.7"
 # Envelope encryption for secrets at rest (PRD/06 §2).
 gem "lockbox", "~> 1.3"
+# MCP (Model Context Protocol) server at /mcp, exposing the dev API as LLM tools.
+gem "fast-mcp"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
