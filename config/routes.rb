@@ -34,7 +34,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :repositories, except: [] do
-        resources :destinations, only: %i[index show], controller: "destinations"
+        resources :destinations, only: %i[index show create], controller: "destinations"
       end
       resources :users, only: %i[index show create update destroy]
       resources :credentials, only: %i[index show create update destroy]
