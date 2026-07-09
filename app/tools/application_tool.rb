@@ -38,4 +38,28 @@ class ApplicationTool < FastMcp::Tool
     raise "Repository not found" if repository.nil? || repository.owner_id != current_api_user._id
     repository
   end
+
+  # Shared owner-scoped lookup for the credential tools (mirrors
+  # Api::V1::CredentialsController#set_credential).
+  def find_owned_credential(id)
+    credential = Credential.find(id)
+    raise "Credential not found" if credential.nil? || credential.owner_id != current_api_user._id
+    credential
+  end
+
+  # Mirrors Api::V1::CredentialsController#apply_secret: auth_type is immutable,
+  # a blank/omitted secret leaves the existing one untouched.
+  def apply_credential_secret(credential, token: nil, private_key: nil)
+    if credential.ssh?
+      return if private_key.blank?
+      credential.secret = private_key
+      pub, fp = SshKeygen.public_key_from_private(private_key)
+      credential.ssh_public_key = pub
+      credential.fingerprint = fp
+    else
+      credential.secret = token if token.present?
+    end
+  rescue SshKeygen::Error => e
+    credential.errors.add(:base, "Invalid SSH private key: #{e.message}")
+  end
 end
