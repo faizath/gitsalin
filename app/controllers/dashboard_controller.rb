@@ -2,6 +2,10 @@
 # repositories with health at a glance. Full repository management lands in a later task.
 class DashboardController < ApplicationController
   def index
-    @repositories = Repository.for_owner(current_user._id)
+    page = Repository.for_owner_page(current_user._id, limit: 20, skip: params[:skip].to_i)
+    @repositories = page[:repositories]
+    @has_more = page[:has_more]
+    @skip = page[:skip]
+    @limit = page[:limit]
   end
 end

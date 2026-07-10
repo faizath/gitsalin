@@ -68,6 +68,20 @@ class Repository < CouchModel
     where({ "webhook_token" => token }, limit: 1).first
   end
 
+  # Paginated, owner-scoped listing. Fetches limit+1 to detect has_more without
+  # a separate count query (Mango _find has no total-row-count).
+  def self.for_owner_page(owner_id, limit: 25, skip: 0)
+    limit = limit.to_i.clamp(1, 100)
+    skip = [skip.to_i, 0].max
+    docs = for_owner(owner_id, {}, sort: [{ "created_at" => "desc" }], limit: limit + 1, skip: skip)
+    has_more = docs.size > limit
+    { repositories: docs.first(limit), has_more: has_more, limit: limit, skip: skip }
+  rescue Couch::Error
+    docs = for_owner(owner_id, {}, limit: limit + 1, skip: skip)
+    has_more = docs.size > limit
+    { repositories: docs.first(limit), has_more: has_more, limit: limit, skip: skip }
+  end
+
   # Non-secret representation for the API — never exposes `webhook_secret`.
   def public_attributes
     {

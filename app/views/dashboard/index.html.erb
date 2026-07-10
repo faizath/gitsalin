@@ -26,4 +26,12 @@
       </li>
     <% end %>
   </ul>
+  <div class="pagination">
+    <% if @skip > 0 %>
+      <%= link_to "← Newer", root_path(skip: [@skip - @limit, 0].max), class: "btn" %>
+    <% end %>
+    <% if @has_more %>
+      <%= link_to "Older →", root_path(skip: @skip + @limit), class: "btn" %>
+    <% end %>
+  </div>
 <% end %>

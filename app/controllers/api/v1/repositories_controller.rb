@@ -7,7 +7,11 @@ module Api
       before_action :set_repository, only: %i[show update destroy]
 
       def index
-        render json: Repository.for_owner(@current_api_user._id).map(&:public_attributes)
+        page = Repository.for_owner_page(@current_api_user._id, limit: params[:limit] || 25, skip: params[:skip] || 0)
+        render json: {
+          repositories: page[:repositories].map(&:public_attributes),
+          has_more: page[:has_more], limit: page[:limit], skip: page[:skip],
+        }
       end
 
       def show
