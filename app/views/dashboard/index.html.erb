@@ -7,12 +7,22 @@
   </div>
 </div>
 
+<%= form_with url: root_path, method: :get, local: true, class: "search-form" do %>
+  <input type="search" name="q" value="<%= @q %>" placeholder="Search by name, source, or destination…">
+  <button type="submit" class="btn">Search</button>
+  <% if @q.present? %><%= link_to "Clear", root_path, class: "btn" %><% end %>
+<% end %>
+
 <% if @repositories.empty? %>
   <div class="empty">
-    <p>No repositories yet.</p>
-    <p class="muted">Add your first repository to mirror a source remote to one or more
-      destinations — additively and safely.</p>
-    <%= link_to "Add a repository", new_repository_path, class: "btn btn-primary inline" %>
+    <% if @q.present? %>
+      <p>No repositories match "<%= @q %>".</p>
+    <% else %>
+      <p>No repositories yet.</p>
+      <p class="muted">Add your first repository to mirror a source remote to one or more
+        destinations — additively and safely.</p>
+      <%= link_to "Add a repository", new_repository_path, class: "btn btn-primary inline" %>
+    <% end %>
   </div>
 <% else %>
   <ul class="repo-list">
@@ -28,10 +38,10 @@
   </ul>
   <div class="pagination">
     <% if @skip > 0 %>
-      <%= link_to "← Newer", root_path(skip: [@skip - @limit, 0].max), class: "btn" %>
+      <%= link_to "← Newer", root_path(skip: [@skip - @limit, 0].max, q: @q), class: "btn" %>
     <% end %>
     <% if @has_more %>
-      <%= link_to "Older →", root_path(skip: @skip + @limit), class: "btn" %>
+      <%= link_to "Older →", root_path(skip: @skip + @limit, q: @q), class: "btn" %>
     <% end %>
   </div>
 <% end %>

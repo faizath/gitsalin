@@ -69,17 +69,39 @@ class Repository < CouchModel
   end
 
   # Paginated, owner-scoped listing. Fetches limit+1 to detect has_more without
-  # a separate count query (Mango _find has no total-row-count).
-  def self.for_owner_page(owner_id, limit: 25, skip: 0)
+  # a separate count query (Mango _find has no total-row-count). When q is
+  # present, restricts to repositories whose name, or whose source/destination
+  # Remote's name or url, matches it.
+  def self.for_owner_page(owner_id, q: nil, limit: 25, skip: 0)
     limit = limit.to_i.clamp(1, 100)
     skip = [skip.to_i, 0].max
-    docs = for_owner(owner_id, {}, sort: [{ "created_at" => "desc" }], limit: limit + 1, skip: skip)
+
+    selector = {}
+    if q.present?
+      ids = matching_repository_ids(owner_id, q)
+      return { repositories: [], has_more: false, limit: limit, skip: skip } if ids.empty?
+      selector = { "_id" => { "$in" => ids } }
+    end
+
+    begin
+      docs = for_owner(owner_id, selector, sort: [{ "created_at" => "desc" }], limit: limit + 1, skip: skip)
+    rescue Couch::Error
+      docs = for_owner(owner_id, selector, limit: limit + 1, skip: skip)
+    end
     has_more = docs.size > limit
     { repositories: docs.first(limit), has_more: has_more, limit: limit, skip: skip }
-  rescue Couch::Error
-    docs = for_owner(owner_id, {}, limit: limit + 1, skip: skip)
-    has_more = docs.size > limit
-    { repositories: docs.first(limit), has_more: has_more, limit: limit, skip: skip }
+  end
+
+  # Repository ids (scoped to owner_id) whose own name, or whose source/destination
+  # Remote's name or url, contains q (case-insensitive substring).
+  def self.matching_repository_ids(owner_id, q)
+    pattern = "(?i)#{Regexp.escape(q)}"
+    by_name = for_owner(owner_id, { "name" => { "$regex" => pattern } }).map(&:_id)
+    by_remote = Remote.where({
+      "owner_id" => owner_id,
+      "$or" => [{ "name" => { "$regex" => pattern } }, { "url" => { "$regex" => pattern } }],
+    }).map(&:repository_id)
+    (by_name + by_remote).uniq
   end
 
   # Non-secret representation for the API — never exposes `webhook_secret`.
