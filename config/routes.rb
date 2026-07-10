@@ -35,7 +35,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :repositories, except: [] do
         member { post :sync }
-        resources :destinations, only: %i[index show create], controller: "destinations"
+        resources :destinations, only: %i[index show create destroy], controller: "destinations"
       end
       resources :repository_syncs, only: %i[create]
       resources :users, only: %i[index show create update destroy]

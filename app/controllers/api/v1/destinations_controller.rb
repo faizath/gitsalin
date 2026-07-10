@@ -1,12 +1,12 @@
 # Access to a repository's sync destinations (Remote records with
 # role == "destination") for the developer API. Scoped to the API key owner via
 # the parent repository, mirroring Api::V1::RepositoriesController#set_repository.
-# Update/destroy remain web-UI-only for now (RemotesController).
+# Update remains web-UI-only for now (RemotesController).
 module Api
   module V1
     class DestinationsController < BaseController
       before_action :set_repository
-      before_action :set_destination, only: %i[show]
+      before_action :set_destination, only: %i[show destroy]
 
       def index
         render json: @repository.destinations.map(&:public_attributes)
@@ -33,6 +33,13 @@ module Api
         else
           render json: { error: destination.errors.full_messages.to_sentence }, status: :unprocessable_entity
         end
+      end
+
+      def destroy
+        @destination.destroy
+        @repository.destination_remote_ids -= [@destination._id]
+        @repository.save
+        head :no_content
       end
 
       private
