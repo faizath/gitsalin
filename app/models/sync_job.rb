@@ -38,6 +38,20 @@ class SyncJob < CouchModel
     where({ "repository_id" => repository_id }, limit: limit)
   end
 
+  def public_attributes
+    {
+      "id" => _id,
+      "repository_id" => repository_id,
+      "trigger" => trigger,
+      "status" => status,
+      "target_remote_ids" => target_remote_ids,
+      "queued_at" => queued_at,
+      "started_at" => started_at,
+      "finished_at" => finished_at,
+      "duration_ms" => duration_ms,
+    }
+  end
+
   private
 
   def sortable_token

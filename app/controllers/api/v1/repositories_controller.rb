@@ -1,10 +1,10 @@
 # CRUD on the Repository resource itself for the developer API, scoped to the
 # API key owner (mirrors RepositoriesController#set_repository's owner scoping).
-# Remotes/destinations and manual sync-trigger are out of scope for v1.
+# Remotes/destinations are out of scope for v1.
 module Api
   module V1
     class RepositoriesController < BaseController
-      before_action :set_repository, only: %i[show update destroy]
+      before_action :set_repository, only: %i[show update destroy sync]
 
       def index
         page = Repository.for_owner_page(@current_api_user._id, limit: params[:limit] || 25, skip: params[:skip] || 0)
@@ -46,6 +46,13 @@ module Api
       def destroy
         RepositoryPurge.call(@repository)
         head :no_content
+      end
+
+      def sync
+        job = SyncRunJob.enqueue(@repository, trigger: "manual", target_remote_ids: params[:target_remote_ids])
+        render json: job.public_attributes, status: :created
+      rescue ArgumentError => e
+        render json: { error: e.message }, status: :unprocessable_entity
       end
 
       private

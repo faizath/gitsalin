@@ -34,6 +34,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :repositories, except: [] do
+        member { post :sync }
         resources :destinations, only: %i[index show create], controller: "destinations"
       end
       resources :repository_syncs, only: %i[create]

@@ -18,6 +18,11 @@ class SyncRunJob
   # Create a queued SyncJob doc and enqueue it (used by webhook/manual/scheduled
   # triggers). Returns the SyncJob.
   def self.enqueue(repository, trigger:, target_remote_ids: nil)
+    if target_remote_ids.present?
+      invalid = target_remote_ids - repository.destination_remote_ids
+      raise ArgumentError, "target_remote_ids not part of this repository: #{invalid.join(', ')}" if invalid.any?
+    end
+
     job = SyncJob.new(
       owner_id: repository.owner_id,
       repository_id: repository._id,
