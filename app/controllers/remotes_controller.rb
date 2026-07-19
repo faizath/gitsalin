@@ -20,12 +20,14 @@ class RemotesController < ApplicationController
   # Edit a destination's name, URL, and credential in place. Recompute transport
   # after the URL may have changed (Remote derives it only on initialize).
   def update
-    @remote.name = params.dig(:remote, :name).presence || "destination"
+    @remote.name = params.dig(:remote, :name).presence || @remote.name.presence ||
+                    (@remote.role == "source" ? "source" : "destination")
     @remote.url = params.dig(:remote, :url)
     @remote.credential_id = params.dig(:remote, :credential_id).presence
     @remote.transport = @remote.derive_transport
     if @remote.save
-      redirect_to repository_path(@repository._id), notice: "Destination updated."
+      redirect_to repository_path(@repository._id),
+                  notice: "#{@remote.role == 'source' ? 'Source' : 'Destination'} updated."
     else
       redirect_to repository_path(@repository._id), alert: @remote.errors.full_messages.to_sentence
     end

@@ -18,6 +18,17 @@
   <h2>Source</h2>
   <% if @source %>
     <div class="kv"><code><%= @source.url %></code> <span class="muted"><%= @source.transport %><%= " · #{@source.credential.name}" if @source.credential %></span></div>
+    <details class="edit-dest">
+      <summary>Edit</summary>
+      <%= form_with url: repository_remote_path(@repository._id, @source._id), method: :patch, scope: :remote, local: true do |f| %>
+        <label>URL <%= f.text_field :url, value: @source.url, required: true %></label>
+        <label>Credential
+          <%= f.select :credential_id,
+              options_for_select([["— none (public) —", ""]] + @credentials.map { |c| ["#{c.name} (#{c.auth_type})", c._id] }, @source.credential_id) %>
+        </label>
+        <%= f.submit "Save", class: "btn" %>
+      <% end %>
+    </details>
   <% else %>
     <p class="muted">No source configured.</p>
   <% end %>
