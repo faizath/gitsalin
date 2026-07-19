@@ -88,6 +88,8 @@ input[type=email], input[type=password], input[type=text], input[type=url] {
 .health-failing { background: var(--fail); }
 .health-never-synced { background: var(--idle); }
 
+.pagination { display: flex; gap: 8px; margin-top: 16px; }
+
 .actions { display: flex; gap: 8px; align-items: center; }
 .btn.inline { width: auto; }
 .btn-danger { color: var(--fail); border-color: var(--fail); }
