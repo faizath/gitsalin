@@ -24,7 +24,7 @@
       <a class="brand" href="<%= root_path %>">gitsalin</a>
       <nav>
         <% if logged_in? %>
-          <span class="user"><%= current_user.email %><% if current_user.admin? %> · admin<% end %></span>
+          <%= link_to profile_path, class: "user" do %><%= current_user.email %><% if current_user.admin? %> · admin<% end %><% end %>
           <%= link_to "API Keys", api_keys_path, class: "nav-link" %>
           <% if current_user.admin? %><%= link_to "Admin", admin_users_path, class: "nav-link" %><% end %>
           <%= button_to "Sign out", logout_path, method: :delete, class: "linkbtn" %>

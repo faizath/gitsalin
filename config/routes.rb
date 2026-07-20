@@ -11,6 +11,9 @@ Rails.application.routes.draw do
   get  "register" => "registrations#new"
   post "register" => "registrations#create"
 
+  # Self-service profile: change own password (PRD/03 §user).
+  resource :profile, only: %i[show update]
+
   # Inbound webhook — opaque per-repo token, HMAC-verified (PRD/01 FR-040)
   post "webhooks/:token" => "webhooks#receive", as: :webhook
 

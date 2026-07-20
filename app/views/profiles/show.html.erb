@@ -1,0 +1,27 @@
+<% content_for :title, "Profile · gitsalin" %>
+<div class="page-head">
+  <h1>Profile</h1>
+</div>
+
+<div class="panel">
+  <h2>Account</h2>
+  <div class="kv"><code><%= @user.email %></code> <span class="muted"><%= @user.role %></span></div>
+</div>
+
+<div class="form-card">
+  <h2>Change password</h2>
+  <%= form_with url: profile_path, method: :patch, scope: :user, local: true do |f| %>
+    <label>Current password
+      <%= f.password_field :current_password, autocomplete: "current-password", required: true %>
+    </label>
+    <label>New password
+      <%= f.password_field :password, autocomplete: "new-password", required: true, minlength: 8 %>
+    </label>
+    <label>Confirm new password
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", required: true %>
+    </label>
+    <div class="form-actions">
+      <%= f.submit "Update password", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+</div>
