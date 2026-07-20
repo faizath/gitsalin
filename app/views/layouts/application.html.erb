@@ -1,27 +1,12 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "gitsalin" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="gitsalin">
-    <meta name="mobile-web-app-capable" content="yes">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-
-    <%= yield :head %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <%= render "layouts/head" %>
   </head>
 
   <body>
     <header class="site-header">
-      <a class="brand" href="<%= root_path %>">gitsalin</a>
+      <a class="brand" href="<%= logged_in? ? dashboard_path : root_path %>">gitsalin</a>
       <nav>
         <% if logged_in? %>
           <%= link_to profile_path, class: "user" do %><%= current_user.email %><% if current_user.admin? %> · admin<% end %><% end %>

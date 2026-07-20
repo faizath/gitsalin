@@ -64,5 +64,7 @@ Rails.application.routes.draw do
     patch "registration" => "settings#registration", as: :registration
   end
 
-  root "dashboard#index"
+  # Public marketing landing page (anonymous) vs. authenticated dashboard.
+  root "home#index"
+  get "dashboard" => "dashboard#index", as: :dashboard
 end

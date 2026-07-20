@@ -51,7 +51,7 @@ class RemotesController < ApplicationController
 
   def set_repository
     @repository = Repository.find(params[:repository_id])
-    redirect_to root_path, alert: "Repository not found." if @repository.nil? || @repository.owner_id != current_user._id
+    redirect_to dashboard_path, alert: "Repository not found." if @repository.nil? || @repository.owner_id != current_user._id
   end
 
   def set_remote

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <%= render "layouts/head" %>
+  </head>
+
+  <body>
+    <header class="mkt-header">
+      <a class="brand" href="<%= root_path %>">gitsalin</a>
+      <nav>
+        <%= link_to "Sign in", login_path, class: "nav-link" %>
+        <% if @registration_open %>
+          <%= link_to "Get started", register_path, class: "btn btn-primary inline" %>
+        <% end %>
+      </nav>
+    </header>
+
+    <% if notice %><div class="flash flash-notice"><%= notice %></div><% end %>
+    <% if alert %><div class="flash flash-alert"><%= alert %></div><% end %>
+
+    <main class="mkt-main">
+      <%= yield %>
+    </main>
+
+    <footer class="mkt-footer">
+      <div class="mkt-footer-inner">
+        <span>gitsalin &copy; <%= Time.current.year %></span>
+        <%= link_to "Sign in", login_path %>
+      </div>
+    </footer>
+  </body>
+</html>

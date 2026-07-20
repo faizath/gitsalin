@@ -1,0 +1,158 @@
+<% content_for :title, "gitsalin: mirror your git repositories, automatically" %>
+
+<section class="hero">
+  <div class="hero-grid">
+    <div>
+      <h1 class="hero-title">Mirror your repositories, automatically.</h1>
+      <p class="hero-sub">Push once to your source. gitsalin propagates every branch and tag to your mirrors within seconds, additively and safely.</p>
+      <div class="hero-ctas">
+        <% if @registration_open %>
+          <%= link_to "Get started", register_path, class: "btn btn-primary" %>
+        <% else %>
+          <%= link_to "Sign in", login_path, class: "btn btn-primary" %>
+        <% end %>
+        <%= link_to "See how it works", "#how-it-works", class: "hero-secondary" %>
+      </div>
+    </div>
+    <div>
+      <svg class="hero-diagram" viewBox="0 0 480 320" role="img" aria-labelledby="mirrorDiagramTitle">
+        <title id="mirrorDiagramTitle">One source repository mirrored to three destinations</title>
+        <path class="link" d="M144 148 C 240 148, 240 60, 336 60" />
+        <path class="link" d="M144 160 C 240 160, 240 160, 336 160" />
+        <path class="link" d="M144 172 C 240 172, 240 260, 336 260" />
+        <rect class="node node-source" x="24" y="136" width="120" height="48" rx="10" />
+        <text class="node-label" x="84" y="165" text-anchor="middle">Source</text>
+        <rect class="node" x="336" y="36" width="120" height="48" rx="10" />
+        <text class="node-label" x="396" y="65" text-anchor="middle">Destination A</text>
+        <rect class="node" x="336" y="136" width="120" height="48" rx="10" />
+        <text class="node-label" x="396" y="165" text-anchor="middle">Destination B</text>
+        <rect class="node" x="336" y="236" width="120" height="48" rx="10" />
+        <text class="node-label" x="396" y="265" text-anchor="middle">Destination C</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="mkt-section mkt-section-alt">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>Why teams mirror</h2>
+      <p>Ad-hoc scripts and paid provider features are fragile and hard to observe. gitsalin makes mirroring a first-class, self-hosted service.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="problem-item">
+        <h3>Disaster recovery</h3>
+        <p>A mirror on a second provider survives an outage or an account loss.</p>
+      </div>
+      <div class="problem-item">
+        <h3>Migration without a hard cutover</h3>
+        <p>Move from GitHub to self-hosted Gitea or GitLab without flipping a single switch.</p>
+      </div>
+      <div class="problem-item">
+        <h3>Vendor independence</h3>
+        <p>Keep replicating to an alternative host, so no single provider holds your only copy.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mkt-section" id="how-it-works">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>How it works</h2>
+      <p>Four steps, then it runs on its own.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">1</span>
+        <div>
+          <h3>Connect</h3>
+          <p>Add a source repository and one or more destination remotes.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">2</span>
+        <div>
+          <h3>Trigger</h3>
+          <p>gitsalin watches for pushes by webhook, on a schedule, or on demand.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">3</span>
+        <div>
+          <h3>Sync</h3>
+          <p>Every branch and tag is fetched and pushed to each destination, additively.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">4</span>
+        <div>
+          <h3>Observe</h3>
+          <p>Track status, timing, and logs for every sync, right from your dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mkt-section mkt-section-alt">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>Built for how teams actually mirror</h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.3M21 12a9 9 0 0 1-15.5 6.3" /><path d="M3 5v5h5M21 19v-5h-5" /></svg>
+        <h3>Automatic mirroring</h3>
+        <p>Sync on every push, on a schedule, or on demand. No manual git push, no cron scripts.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+        <h3>Additive-only</h3>
+        <p>gitsalin never deletes a ref on a destination. Deletions on the source stay local to the source.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+        <h3>Provider-agnostic</h3>
+        <p>Any git URL works as a source or a destination. No lock-in to a single host.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.7 13a5.2 5.2 0 0 1 5.8 5.2" /></svg>
+        <h3>Multi-user isolation</h3>
+        <p>Every user's repositories, remotes, and secrets stay isolated on one shared instance.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+        <h3>Encrypted credentials</h3>
+        <p>PAT and SSH credentials are encrypted at rest and redacted from every log.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
+        <h3>Full observability</h3>
+        <p>Every sync reports status, timing, and logs. Failures notify the owner directly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mkt-section">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>Run it yourself</h2>
+      <p>One command brings up the whole stack: web, worker, CouchDB, and KeyDB.</p>
+    </div>
+    <pre class="log code-panel"><span>cp .env.example .env</span><span>docker compose up -d</span></pre>
+  </div>
+</section>
+
+<section class="cta-band">
+  <% if @registration_open %>
+    <h2>Ready to stop mirroring by hand?</h2>
+    <p>Create your account and connect your first repository in a few minutes.</p>
+    <%= link_to "Get started", register_path, class: "btn btn-primary" %>
+  <% else %>
+    <h2>Registration is invite-only on this instance.</h2>
+    <p>Ask your administrator for access, or sign in if you already have an account.</p>
+    <%= link_to "Sign in", login_path, class: "btn btn-primary" %>
+  <% end %>
+</section>

@@ -4,12 +4,12 @@ class RegistrationsController < ApplicationController
   skip_before_action :require_login, only: %i[new create]
 
   def new
-    redirect_to root_path and return if logged_in?
+    redirect_to dashboard_path and return if logged_in?
     @user = User.new
   end
 
   def create
-    redirect_to root_path and return if logged_in?
+    redirect_to dashboard_path and return if logged_in?
 
     first_user = User.none?
     unless first_user || registration_open?
@@ -27,7 +27,7 @@ class RegistrationsController < ApplicationController
       login!(@user)
       AuditEvent.record(actor: @user, action: "user.registered", request: request)
       notice = first_user ? "Welcome — your admin account is ready." : "Account created."
-      redirect_to root_path, notice: notice
+      redirect_to dashboard_path, notice: notice
     else
       flash.now[:alert] = @user.errors.full_messages.to_sentence
       render :new, status: :unprocessable_entity

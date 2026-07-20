@@ -3,7 +3,7 @@ class RepositoriesController < ApplicationController
   before_action :set_repository, only: %i[show edit update destroy sync regenerate_webhook_secret]
 
   def index
-    redirect_to root_path
+    redirect_to dashboard_path
   end
 
   def new
@@ -70,7 +70,7 @@ class RepositoriesController < ApplicationController
     # Cascade: remotes, jobs, logs, and the cache clone (PRD/01 FR-011).
     RepositoryPurge.call(@repository)
     AuditEvent.record(actor: current_user, action: "repository.deleted", target: @repository._id, request: request)
-    redirect_to root_path, notice: "Repository deleted."
+    redirect_to dashboard_path, notice: "Repository deleted."
   end
 
   # Rotate the webhook HMAC secret; existing webhook configs must be updated with the new value.
@@ -131,7 +131,7 @@ class RepositoriesController < ApplicationController
   def set_repository
     @repository = Repository.find(params[:id])
     if @repository.nil? || @repository.owner_id != current_user._id
-      redirect_to root_path, alert: "Repository not found."
+      redirect_to dashboard_path, alert: "Repository not found."
     end
   end
 end

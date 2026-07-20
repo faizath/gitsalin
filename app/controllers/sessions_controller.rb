@@ -3,7 +3,7 @@ class SessionsController < ApplicationController
   skip_before_action :require_login, only: %i[new create]
 
   def new
-    redirect_to root_path and return if logged_in?
+    redirect_to dashboard_path and return if logged_in?
   end
 
   def create
@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
     if user&.active? && user.authenticate(params[:password].to_s)
       login!(user)
       AuditEvent.record(actor: user, action: "login.success", request: request)
-      redirect_to root_path, notice: "Signed in."
+      redirect_to dashboard_path, notice: "Signed in."
     else
       AuditEvent.record(actor: nil, action: "login.failure", request: request,
                         metadata: { "email" => params[:email].to_s })

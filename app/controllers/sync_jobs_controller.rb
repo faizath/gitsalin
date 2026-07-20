@@ -3,7 +3,7 @@ class SyncJobsController < ApplicationController
   def show
     @repository = Repository.find(params[:repository_id])
     if @repository.nil? || @repository.owner_id != current_user._id
-      redirect_to root_path, alert: "Not found." and return
+      redirect_to dashboard_path, alert: "Not found." and return
     end
     @job = SyncJob.find(params[:id])
     if @job.nil? || @job.repository_id != @repository._id
