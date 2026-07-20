@@ -1,24 +1,178 @@
-# README
+# gitsalin
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+**Mirror your git repositories to any number of destinations, automatically.**
 
-Things you may want to cover:
+`Ruby 3.3` · `Rails 8.1` · `Docker`
 
-* Ruby version
+gitsalin gives a team a single, reliable place to declare "this repository should exist,
+identically, on these other remotes" and then keeps that true automatically. Push once to
+your primary remote; gitsalin propagates every branch and tag to your mirrors within
+seconds. No manual `git push` to five places, no brittle cron scripts, no forgotten remotes.
 
-* System dependencies
+## Why mirror
 
-* Configuration
+Teams increasingly keep the same repository on more than one host:
 
-* Database creation
+- **Redundancy and disaster recovery**: a mirror on a second provider survives an outage
+  or an account loss.
+- **Migration in progress**: moving from GitHub to self-hosted Gitea or GitLab without a
+  hard cutover.
+- **Access boundaries**: an internal mirror for CI that cannot reach the public internet.
+- **Vendor independence**: avoid lock-in by continuously replicating to an alternative.
 
-* Database initialization
+Today this is usually done with ad-hoc `git push --mirror` scripts, CI jobs, or paid
+provider features: fragile, hard to observe, and easy to misconfigure (an accidental
+`--mirror` deletes refs on the destination). gitsalin makes mirroring a first-class,
+observable, self-hosted service instead.
 
-* How to run the test suite
+## Features
 
-* Services (job queues, cache servers, search engines, etc.)
+- **Automatic mirroring**: branches and tags sync to one or more destinations, triggered
+  by webhook, on a schedule, or on demand.
+- **Safe by default**: propagation is additive-only; gitsalin never deletes a ref on a
+  destination.
+- **Provider-agnostic**: any git URL works as a source or a destination.
+- **Multi-user**: one self-hosted instance, with every user's repositories, remotes, and
+  secrets kept isolated.
+- **Secure credentials**: PAT and SSH credentials, encrypted at rest and redacted from
+  logs.
+- **Observable**: every sync has status, timing, and logs; failures notify the owner.
+- **Easy to run**: `docker compose up` brings up the whole stack on a single host.
+- **API and MCP server**: a JSON API and a built-in MCP server expose repositories,
+  destinations, credentials, and syncs to scripts and AI agents, not just the web UI.
 
-* Deployment instructions
+## Tech stack
 
-* ...
+**Backend**
+- Ruby 3.3, Rails 8.1
+- [Apache CouchDB](https://couchdb.apache.org/) as the system of record, via a small
+  in-house document-model layer (no ActiveRecord/SQL)
+- [KeyDB](https://docs.keydb.dev/) as the Sidekiq broker and per-repository lock store
+- Sidekiq for background sync jobs
+- Faraday for outbound HTTP to git providers
+
+**Frontend**
+- Server-rendered ERB views, no client-side framework
+- Propshaft for assets, Importmap for JavaScript (no Node.js, no bundler)
+- Turbo and Stimulus (Hotwire) for the sprinkles of interactivity that need it
+
+**Security**
+- bcrypt for password hashing
+- Lockbox for encrypting credentials at rest
+
+**Integration**
+- A versioned JSON API (`/api/v1`) for repositories, destinations, credentials, and syncs
+- A Model Context Protocol (MCP) server so AI agents and automation can drive gitsalin
+  directly, using the same API keys as the REST API
+
+**Runtime**
+- One Docker image for both the Rails web process (Puma) and the Sidekiq worker
+- Docker Compose to orchestrate CouchDB, KeyDB, the web process, and the worker
+
+## How it works
+
+```
+developer --push--> source remote
+                          |
+                    webhook (or schedule, or manual trigger)
+                          v
+                  +----------------+       enqueues        +------------------+
+                  |  gitsalin web  | ---------------------> |  Sidekiq worker  |
+                  +----------------+                        +------------------+
+                                                                       |
+                                                      fetches source, pushes refs
+                                        +------------------------------+------------------------------+
+                                        v                              v                              v
+                                 destination A                  destination B                  destination C
+```
+
+Every sync fetches the source, computes what changed, and pushes branches and tags to each
+destination additively. Nothing is ever deleted on a destination, no matter what happens on
+the source.
+
+## Installation
+
+gitsalin ships as a single Docker image (used for both the web process and the worker) plus
+Docker Compose to wire it up with CouchDB and KeyDB. Docker and the Docker Compose plugin
+are the only prerequisites.
+
+### 1. Get the code and configure it
+
+```bash
+git clone git@github.com:faizath/gitsalin.git
+cd gitsalin
+cp .env.example .env
+```
+
+Open `.env` and fill in the generated secrets. Each one has a generator command in the file
+comments; the important ones:
+
+```bash
+openssl rand -hex 32   # COUCHDB_SECRET, COUCHDB_ERLANG_COOKIE, KEYDB_PASSWORD, GITSALIN_MASTER_KEY
+openssl rand -hex 64   # SECRET_KEY_BASE
+```
+
+Also set `GITSALIN_BASE_URL` to the URL you'll access gitsalin at (for example
+`http://localhost:3000` for a local evaluation, or your real domain for a deployment).
+
+### 2. Bring up the stack
+
+You can either build the application image from source, or use the prebuilt image published
+to GitHub Container Registry. Both options use the same `compose.yml` unmodified.
+
+**Option A: build from source**
+
+```bash
+docker compose up -d --build
+```
+
+**Option B: use the prebuilt image**
+
+```bash
+docker pull ghcr.io/faizath/gitsalin:latest
+docker tag ghcr.io/faizath/gitsalin:latest gitsalin-app:latest
+docker compose up -d
+```
+
+The web and worker services share a single image, so pulling and tagging it once covers
+both. Compose only builds locally when the `gitsalin-app:latest` tag doesn't already exist,
+so tagging the pulled image first skips the build entirely.
+
+### 3. First run
+
+Once `docker compose ps` shows `web` and `worker` as healthy, visit the base URL you
+configured (for example `http://localhost:3000`). The first account you register becomes
+the instance admin.
+
+By default `FORCE_SSL=true`, which assumes gitsalin sits behind a TLS-terminating reverse
+proxy. If you're evaluating locally over plain HTTP with no proxy in front, set
+`FORCE_SSL=false` in `.env` and recreate the `web`/`worker` services so the change takes
+effect.
+
+## Configuration reference
+
+The full list of variables lives in `.env.example`; the ones you'll always set:
+
+| Variable | Purpose |
+|---|---|
+| `COUCHDB_USER` / `COUCHDB_PASSWORD` | CouchDB admin credentials |
+| `COUCHDB_SECRET` / `COUCHDB_ERLANG_COOKIE` | Random secrets that keep the CouchDB node's identity stable across restarts |
+| `KEYDB_PASSWORD` | Auth for KeyDB, used as the Sidekiq broker and REDIS_URL |
+| `GITSALIN_MASTER_KEY` | Encrypts stored credentials (PATs, SSH keys) at rest |
+| `SECRET_KEY_BASE` | Rails session and cookie signing key |
+| `GITSALIN_BASE_URL` | The public URL gitsalin is served at |
+| `FORCE_SSL` | Enforces TLS and secure cookies; set to `false` only for local plain-HTTP evaluation |
+
+## Local development (without Docker)
+
+Docker Compose is the primary supported path, but you can also run gitsalin directly:
+
+```bash
+bundle install
+# start CouchDB and KeyDB yourself, or reuse the compose services for just those two:
+docker compose up -d couchdb keydb
+bin/rails s
+```
+
+You'll still need a `.env` (or exported environment variables) pointing at whichever CouchDB
+and KeyDB instances you're running against.
