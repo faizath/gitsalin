@@ -90,6 +90,17 @@ Every sync fetches the source, computes what changed, and pushes branches and ta
 destination additively. Nothing is ever deleted on a destination, no matter what happens on
 the source.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![1](assets/screenshots/1.png) | ![2](assets/screenshots/2.png) |
+| ![3](assets/screenshots/3.png) | ![4](assets/screenshots/4.png) |
+| ![5](assets/screenshots/5.png) | ![6](assets/screenshots/6.png) |
+| ![7](assets/screenshots/7.png) | ![8](assets/screenshots/8.png) |
+| ![9](assets/screenshots/9.png) | ![10](assets/screenshots/10.png) |
+| ![11](assets/screenshots/11.png) | ![12](assets/screenshots/12.png) |
+
 ## Installation
 
 gitsalin ships as a single Docker image (used for both the web process and the worker) plus
