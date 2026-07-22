@@ -9,6 +9,8 @@ identically, on these other remotes" and then keeps that true automatically. Pus
 your primary remote; gitsalin propagates every branch and tag to your mirrors within
 seconds. No manual `git push` to five places, no brittle cron scripts, no forgotten remotes.
 
+![gitsalin demo](assets/demo.gif)
+
 ## Why mirror
 
 Teams increasingly keep the same repository on more than one host:
