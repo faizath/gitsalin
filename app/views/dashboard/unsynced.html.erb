@@ -1,0 +1,43 @@
+<% content_for :title, "Unsynced mirrors · gitsalin" %>
+<div class="page-head">
+  <div>
+    <h1>Unsynced mirrors</h1>
+    <span class="muted">Enabled destinations whose last sync never ran or failed. This is the last sync attempt, not live drift.</span>
+  </div>
+  <div class="actions">
+    <%= link_to "← Dashboard", dashboard_path, class: "btn" %>
+  </div>
+</div>
+
+<% if @destinations.empty? %>
+  <div class="empty">
+    <p>All mirrors are in sync.</p>
+  </div>
+<% else %>
+  <ul class="dest-list">
+    <% @destinations.each do |d| %>
+      <% repo = @repositories[d.repository_id] %>
+      <li class="dest-item">
+        <div class="dest-row">
+          <span class="health health-<%= d.last_status == "failed" ? "failing" : "never-synced" %>" title="<%= d.last_status %>"></span>
+          <%= link_to repo&.name || d.repository_id, repository_path(d.repository_id), class: "repo-name" %>
+          <span class="dest-name"><%= d.name %></span>
+          <code class="muted"><%= d.url %></code>
+          <span class="grow"></span>
+          <span class="muted"><%= d.last_synced_at ? "last sync #{time_ago_in_words(Time.parse(d.last_synced_at))} ago" : "never synced" %></span>
+          <%= button_to "Sync now", sync_repository_path(d.repository_id), method: :post,
+                params: { "target_remote_ids[]" => d._id }, class: "btn inline" %>
+        </div>
+        <% if d.last_error %><p class="err"><%= d.last_error %></p><% end %>
+      </li>
+    <% end %>
+  </ul>
+  <div class="pagination">
+    <% if @skip > 0 %>
+      <%= link_to "← Previous", unsynced_dashboard_path(skip: [@skip - @limit, 0].max), class: "btn" %>
+    <% end %>
+    <% if @has_more %>
+      <%= link_to "Next →", unsynced_dashboard_path(skip: @skip + @limit), class: "btn" %>
+    <% end %>
+  </div>
+<% end %>

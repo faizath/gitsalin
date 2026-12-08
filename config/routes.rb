@@ -67,4 +67,5 @@ Rails.application.routes.draw do
   # Public marketing landing page (anonymous) vs. authenticated dashboard.
   root "home#index"
   get "dashboard" => "dashboard#index", as: :dashboard
+  get "dashboard/unsynced" => "dashboard#unsynced", as: :unsynced_dashboard
 end

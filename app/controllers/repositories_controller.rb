@@ -90,10 +90,13 @@ class RepositoriesController < ApplicationController
   end
 
   # Manual "Sync now" (PRD/01 FR-041)
+  # Optionally limited to target_remote_ids, as the unsynced mirrors page does.
   def sync
-    job = SyncRunJob.enqueue(@repository, trigger: "manual")
+    job = SyncRunJob.enqueue(@repository, trigger: "manual", target_remote_ids: params[:target_remote_ids].presence)
     AuditEvent.record(actor: current_user, action: "sync.triggered", target: @repository._id, request: request)
-    redirect_to repository_path(@repository._id), notice: "Sync queued (job #{job._id})."
+    redirect_back_or_to repository_path(@repository._id), notice: "Sync queued (job #{job._id})."
+  rescue ArgumentError => e
+    redirect_back_or_to repository_path(@repository._id), alert: e.message
   end
 
   private
