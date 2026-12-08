@@ -4,9 +4,12 @@ class DeleteCredentialTool < ApplicationTool
   tool_name "delete_credential"
   description "Delete a credential (fails if a remote is still using it)"
 
-  arguments do
-    required(:id).filled(:string).description("Credential id")
-  end
+  input_schema(
+    properties: {
+      id: { type: "string", minLength: 1, description: "Credential id" }
+    },
+    required: [ "id" ]
+  )
 
   def call(id:)
     credential = find_owned_credential(id)

@@ -4,10 +4,13 @@ class DeleteRepositoryDestinationTool < ApplicationTool
   description "Remove a sync destination (mirror target) from a repository. Only stops " \
               "gitsalin from mirroring to it; does not delete the repo on the destination host."
 
-  arguments do
-    required(:repository_id).filled(:string).description("Repository id")
-    required(:id).filled(:string).description("Destination (remote) id")
-  end
+  input_schema(
+    properties: {
+      repository_id: { type: "string", minLength: 1, description: "Repository id" },
+      id: { type: "string", minLength: 1, description: "Destination (remote) id" }
+    },
+    required: [ "repository_id", "id" ]
+  )
 
   def call(repository_id:, id:)
     repository = find_owned_repository(repository_id)

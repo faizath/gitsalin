@@ -3,13 +3,16 @@ class CreateCredentialTool < ApplicationTool
   tool_name "create_credential"
   description "Create a new git credential (a PAT/HTTPS token, or an SSH private key)"
 
-  arguments do
-    required(:name).filled(:string).description("Credential name")
-    required(:auth_type).filled(:string).value(included_in?: %w[pat ssh]).description("pat or ssh")
-    optional(:username).maybe(:string).description("Username (for pat auth)")
-    optional(:token).maybe(:string).description("PAT/HTTPS token (required when auth_type is pat)")
-    optional(:private_key).maybe(:string).description("SSH private key (required when auth_type is ssh)")
-  end
+  input_schema(
+    properties: {
+      name: { type: "string", minLength: 1, description: "Credential name" },
+      auth_type: { type: "string", minLength: 1, enum: [ "pat", "ssh" ], description: "pat or ssh" },
+      username: { type: [ "null", "string" ], description: "Username (for pat auth)" },
+      token: { type: [ "null", "string" ], description: "PAT/HTTPS token (required when auth_type is pat)" },
+      private_key: { type: [ "null", "string" ], description: "SSH private key (required when auth_type is ssh)" }
+    },
+    required: [ "name", "auth_type" ]
+  )
 
   def call(name:, auth_type:, username: nil, token: nil, private_key: nil)
     credential = Credential.new(owner_id: current_api_user._id, name: name, auth_type: auth_type, username: username)

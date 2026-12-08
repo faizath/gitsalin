@@ -4,11 +4,14 @@ class UpdateUserTool < AdminTool
   tool_name "update_user"
   description "Update a user's role or status (admin only)"
 
-  arguments do
-    required(:id).filled(:string).description("User id")
-    optional(:role).filled(:string).description("New role: admin or user")
-    optional(:status).filled(:string).description("New status: active or disabled")
-  end
+  input_schema(
+    properties: {
+      id: { type: "string", minLength: 1, description: "User id" },
+      role: { type: "string", minLength: 1, description: "New role: admin or user" },
+      status: { type: "string", minLength: 1, description: "New status: active or disabled" }
+    },
+    required: [ "id" ]
+  )
 
   def call(id:, **attrs)
     user = find_user(id)

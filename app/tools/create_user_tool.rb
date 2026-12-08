@@ -3,11 +3,14 @@ class CreateUserTool < AdminTool
   tool_name "create_user"
   description "Create a new user (admin only)"
 
-  arguments do
-    required(:email).filled(:string).description("Email address")
-    required(:password).filled(:string).description("Password")
-    optional(:role).filled(:string).description("Role: admin or user (default user)")
-  end
+  input_schema(
+    properties: {
+      email: { type: "string", minLength: 1, description: "Email address" },
+      password: { type: "string", minLength: 1, description: "Password" },
+      role: { type: "string", minLength: 1, description: "Role: admin or user (default user)" }
+    },
+    required: [ "email", "password" ]
+  )
 
   def call(email:, password:, role: nil)
     user = User.new(email: email, password: password, password_confirmation: password,
