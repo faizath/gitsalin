@@ -213,6 +213,21 @@ Other clients (`mcpServers` JSON):
 }
 ```
 
+## Unsynced mirrors
+
+A mirror is unsynced when it is an enabled destination whose last sync never ran or
+failed. This reflects the last sync attempt, not live drift: a source push that triggers no
+sync leaves a mirror marked as synced.
+
+- **Dashboard**: the **Unsynced** button lists them across all repositories, each with
+  its last error and a **Sync now** button that syncs only that mirror.
+- **API**: `GET /api/v1/destinations/unsynced` with an API key. Optional `status`
+  (`never`, `failed`, or `never,failed`), `limit` (default 25, max 100), and `skip`.
+  Returns `{ "destinations": [...], "has_more", "limit", "skip" }`, where each destination
+  includes its `repository` id and name.
+- **MCP**: the `list_unsynced_destinations` tool takes the same arguments and returns the
+  same shape.
+
 ## Configuration reference
 
 The full list of variables lives in `.env.example`; the ones you'll always set:
