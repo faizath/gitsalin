@@ -1,58 +1,56 @@
 # MCP (Model Context Protocol) server, exposing the dev API (repositories, credentials,
-# and users for admins) as LLM tools, on two transports:
-#   - /mcp/sse + /mcp/messages — the SSE transport fast-mcp ships (Claude Code, Claude
-#     Desktop, Cursor all support this).
-#   - /api/mcp-http — a hand-rolled Streamable HTTP transport (McpHttpController) for
-#     clients like Codex that don't speak SSE; see app/controllers/mcp_http_controller.rb
-#     and app/services/mcp_capturing_transport.rb for why fast-mcp 1.6.0 needed help here.
-#     Deliberately not under /mcp* — RackTransport intercepts any path.start_with?("/mcp").
-# Auth on both is per-request via ApiKey — the same bearer tokens used by /api/v1 — not
-# fast-mcp's built-in single static auth_token, since gitsalin is multi-tenant.
-require "fast_mcp"
+# and users for admins) as LLM tools over the official Ruby SDK's Streamable HTTP
+# transport. McpController serves it at /mcp and /api/mcp-http; auth is per request
+# via ApiKey, the same bearer tokens as /api/v1.
+require "mcp"
 
-# Single source of truth for "which tools does this user get," shared by both
-# transports so they can't drift apart on this logic (we already found and fixed two
-# subtle bugs here: FastMcp::Tool#tags not inheriting to subclasses, and
-# ApplicationTool.descendants including the abstract AdminTool base itself).
 module Mcp
+  SERVER_NAME = "gitsalin".freeze
+  SERVER_VERSION = "1.0.0".freeze
+
+  # Leaf classes only: descendants also includes the abstract AdminTool base.
   def self.concrete_tools
-    # Only leaf classes are real tools — descendants also includes the abstract
-    # AdminTool base itself, which has no `call` implementation.
-    ApplicationTool.descendants.select { |t| t.descendants.empty? }
+    Rails.autoloaders.main.eager_load_dir(Rails.root.join("app/tools").to_s)
+    ApplicationTool.descendants.select { |t| t.descendants.empty? }.sort_by(&:name_value)
   end
 
+  # Admin tools (user management) are left out entirely for non-admin keys, on top
+  # of AdminTool#authorized?.
   def self.tools_for(user)
     return [] unless user&.active?
     user.admin? ? concrete_tools : concrete_tools.reject { |t| t.ancestors.include?(AdminTool) }
   end
 
-  # Same lowercase-dashed, HTTP_-stripped shape fast-mcp's own RackTransport builds
-  # (lib/mcp/transports/rack_transport.rb#process_json_request_with_server) — tools
-  # read `headers["authorization"]`, so both transports must match it exactly.
-  def self.extract_headers(request)
-    request.env.select { |k, _| k.start_with?("HTTP_") }
-           .transform_keys { |k| k.sub("HTTP_", "").downcase.tr("_", "-") }
+  # A stateless transport per request: the tool list and server context depend on
+  # the caller, and nothing has to survive between requests. The SDK serves both
+  # protocol eras on it: initialize-based clients (2025-11-25 and older) and
+  # 2026-07-28 clients that send the version in each request.
+  def self.transport_for(user)
+    server = MCP::Server.new(
+      name: SERVER_NAME,
+      version: SERVER_VERSION,
+      tools: tools_for(user),
+      server_context: { user: user },
+      # The tool list differs per API key, so no shared cache may reuse it.
+      cache_scope: "private",
+    )
+    MCP::Server::Transports::StreamableHTTPTransport.new(
+      server,
+      stateless: true,
+      enable_json_response: true,
+      serve_subscriptions_listen: false,
+      allowed_hosts: [ base_uri.host ],
+      allowed_origins: [ base_origin ],
+    )
   end
-end
 
-FastMcp.mount_in_rails(
-  Rails.application,
-  name: "gitsalin",
-  version: "1.0.0",
-  path_prefix: "/mcp",
-  allowed_origins: [URI(Gitsalin.config.base_url).host, "localhost", "127.0.0.1"],
-) do |server|
-  Rails.application.config.after_initialize do
-    server.register_tools(*Mcp.concrete_tools)
+  def self.base_uri
+    URI(Gitsalin.config.base_url)
+  end
 
-    # Admin tools (user management) are hidden entirely from non-admin keys, in
-    # addition to each AdminTool subclass's own `authorize` check.
-    server.filter_tools do |request, tools|
-      token = request.get_header("HTTP_AUTHORIZATION")&.delete_prefix("Bearer ")
-      api_key = ApiKey.authenticate(token)
-      user = api_key && User.find(api_key.owner_id)
-
-      Mcp.tools_for(user) & tools
-    end
+  def self.base_origin
+    uri = base_uri
+    default_port = uri.scheme == "https" ? 443 : 80
+    uri.port == default_port ? "#{uri.scheme}://#{uri.host}" : "#{uri.scheme}://#{uri.host}:#{uri.port}"
   end
 end

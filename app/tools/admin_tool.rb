@@ -1,10 +1,10 @@
-# Base for user-management tools. Tagged :admin so config/initializers/mcp.rb's
-# filter_tools hides these entirely from non-admin keys; the authorize check here
-# is the second line of defense (mirrors Api::V1::BaseController#require_admin_key!).
+# Base for user-management tools. Mcp.tools_for leaves these out of a non-admin key's
+# tool list entirely; the authorized? check here is the second line of defense
+# (mirrors Api::V1::BaseController#require_admin_key!).
 class AdminTool < ApplicationTool
-  tags :admin
-
-  authorize { current_api_user&.admin? }
+  def authorized?
+    super && current_api_user.admin?
+  end
 
   private
 

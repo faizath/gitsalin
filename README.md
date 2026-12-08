@@ -68,7 +68,8 @@ observable, self-hosted service instead.
 **Integration**
 - A versioned JSON API (`/api/v1`) for repositories, destinations, credentials, and syncs
 - A Model Context Protocol (MCP) server so AI agents and automation can drive gitsalin
-  directly, using the same API keys as the REST API
+  directly, using the same API keys as the REST API, built on the official
+  [MCP Ruby SDK](https://github.com/modelcontextprotocol/ruby-sdk)
 
 **Runtime**
 - One Docker image for both the Rails web process (Puma) and the Sidekiq worker
@@ -171,6 +172,46 @@ By default `FORCE_SSL=true`, which assumes gitsalin sits behind a TLS-terminatin
 proxy. If you're evaluating locally over plain HTTP with no proxy in front, set
 `FORCE_SSL=false` in `.env` and recreate the `web`/`worker` services so the change takes
 effect.
+
+## MCP server
+
+gitsalin serves MCP over Streamable HTTP at `/mcp`. The older `/api/mcp-http` URL serves
+the same endpoint for existing client configs. The server speaks protocol revision
+2026-07-28 (sessionless, with `server/discover`) and, through the `initialize` handshake,
+2025-11-25, 2025-06-18, 2025-03-26, and 2024-11-05.
+
+Authenticate with an API key from **API keys** in the web UI. Admin keys also get the
+user-management tools. Requests from a browser must come from `GITSALIN_BASE_URL`'s
+origin; clients that send no `Origin` header, such as CLIs, are accepted.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http gitsalin https://gitsalin.example.com/mcp \
+  --header "Authorization: Bearer <api key>"
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.gitsalin]
+url = "https://gitsalin.example.com/mcp"
+http_headers = { "Authorization" = "Bearer <api key>" }
+```
+
+Other clients (`mcpServers` JSON):
+
+```json
+{
+  "mcpServers": {
+    "gitsalin": {
+      "type": "http",
+      "url": "https://gitsalin.example.com/mcp",
+      "headers": { "Authorization": "Bearer <api key>" }
+    }
+  }
+}
+```
 
 ## Configuration reference
 

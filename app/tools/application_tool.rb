@@ -1,35 +1,77 @@
-# Base for every MCP tool. Authenticates the same way as Api::V1::BaseController
-# (Authorization: Bearer <ApiKey token>) since MCP callers use the same keys as the
-# HTTP dev API — there is no session/cookie available here.
-class ApplicationTool < FastMcp::Tool
-  authorize { !current_api_user.nil? }
+# Base for every MCP tool, on the official MCP Ruby SDK. McpController authenticates
+# the API key (the same bearer tokens as /api/v1) and puts the user in the server
+# context. The SDK calls the class-level `call`, which runs the tool's instance `call`
+# on a fresh instance bound to that user, so tools share `current_api_user` and the
+# owner-scoped lookups below.
+class ApplicationTool < MCP::Tool
+  # Errors whose message is written for the caller: tools `raise "Repository not
+  # found"` (a bare RuntimeError), and ArgumentError covers bad keyword arguments.
+  # Anything else may carry internals, so the caller gets a generic message.
+  CALLER_VISIBLE_ERRORS = [ RuntimeError, ArgumentError ].freeze
 
-  # fast-mcp's own StandardError rescue (lib/mcp/server.rb#handle_tools_call) appends
-  # the full backtrace to the error text sent back to the caller. Our tools raise
-  # plain business-logic errors (e.g. "Repository not found") — reformat those into
-  # the same clean { error: "..." } shape the HTTP API returns, instead of leaking
-  # internal file paths. Dry-schema's own InvalidArgumentsError already gets a clean
-  # message from fast-mcp and is left alone.
-  def call_with_schema_validation!(**args)
-    super
-  rescue FastMcp::Tool::InvalidArgumentsError
-    raise
-  rescue StandardError => e
-    [{ content: [{ type: "text", text: "Error: #{e.message}" }], isError: true }, _meta]
+  class << self
+    def call(server_context:, **args)
+      tool = new(server_context[:user])
+      return error_response("Unauthorized") unless tool.authorized?
+
+      text = tool.call(**args)
+      MCP::Tool::Response.new([ { type: "text", text: text } ], structured_content: structured(text))
+    rescue StandardError => e
+      error_response(caller_message(e))
+    end
+
+    # list_/get_ tools only read, update_/delete_ overwrite or remove, create_ adds.
+    # All of them act on gitsalin's own data only. A tool sets `annotations` itself
+    # when its effect differs.
+    def annotations_value
+      super || default_annotations
+    end
+
+    private
+
+    def default_annotations
+      case name_value
+      when /\A(list|get)_/
+        MCP::Tool::Annotations.new(read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false)
+      when /\Acreate_/
+        MCP::Tool::Annotations.new(destructive_hint: false, open_world_hint: false)
+      when /\A(update|delete)_/
+        MCP::Tool::Annotations.new(destructive_hint: true, idempotent_hint: true, open_world_hint: false)
+      end
+    end
+
+    # Older clients read the text block; newer ones can use the same object as
+    # structuredContent.
+    def structured(text)
+      data = JSON.parse(text)
+      data.is_a?(Hash) ? data : MCP::Tool::Response::NOT_GIVEN
+    rescue JSON::ParserError
+      MCP::Tool::Response::NOT_GIVEN
+    end
+
+    def caller_message(error)
+      return error.message if CALLER_VISIBLE_ERRORS.any? { |klass| error.instance_of?(klass) }
+
+      Rails.error.report(error, handled: true, context: { mcp_tool: name_value })
+      "Internal error"
+    end
+
+    def error_response(message)
+      MCP::Tool::Response.new([ { type: "text", text: "Error: #{message}" } ], error: true)
+    end
+  end
+
+  def initialize(user)
+    @current_api_user = user
+  end
+
+  def authorized?
+    current_api_user&.active? || false
   end
 
   private
 
-  def current_api_user
-    return @current_api_user if defined?(@current_api_user)
-    # fast-mcp's RackTransport builds `headers` from Rack env HTTP_* keys, lowercased
-    # and dasherized (e.g. HTTP_AUTHORIZATION -> "authorization") — confirmed by
-    # reading lib/mcp/transports/rack_transport.rb#process_json_request_with_server.
-    token = headers["authorization"]&.delete_prefix("Bearer ")
-    api_key = ApiKey.authenticate(token)
-    user = api_key && User.find(api_key.owner_id)
-    @current_api_user = user&.active? ? user : nil
-  end
+  attr_reader :current_api_user
 
   # Shared owner-scoped lookup for the repository tools (mirrors
   # Api::V1::RepositoriesController#set_repository).

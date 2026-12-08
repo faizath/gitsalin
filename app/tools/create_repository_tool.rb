@@ -3,16 +3,16 @@ class CreateRepositoryTool < ApplicationTool
   tool_name "create_repository"
   description "Create a new repository owned by the caller"
 
-  arguments do
-    required(:name).filled(:string).description("Repository name")
-    optional(:description).maybe(:string).description("Repository description")
-    optional(:webhook_signature_required).maybe(:bool).description("Require a signed webhook (default true)")
-    optional(:sync_mode).filled(:string).description(
-      "\"additive\" (default) never deletes destination refs; \"exact\" force-pushes and deletes " \
-      "destination branches/tags missing from the source"
-    )
-    optional(:confirm_name).maybe(:string).description("Repository name, required to turn exact mode on")
-  end
+  input_schema(
+    properties: {
+      name: { type: "string", minLength: 1, description: "Repository name" },
+      description: { type: [ "null", "string" ], description: "Repository description" },
+      webhook_signature_required: { type: [ "null", "boolean" ], description: "Require a signed webhook (default true)" },
+      sync_mode: { type: "string", minLength: 1, description: "\"additive\" (default) never deletes destination refs; \"exact\" force-pushes and deletes destination branches/tags missing from the source" },
+      confirm_name: { type: [ "null", "string" ], description: "Repository name, required to turn exact mode on" }
+    },
+    required: [ "name" ]
+  )
 
   def call(name:, description: nil, webhook_signature_required: nil, sync_mode: nil, confirm_name: nil)
     repository = Repository.new(

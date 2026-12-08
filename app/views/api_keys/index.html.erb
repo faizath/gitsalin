@@ -30,13 +30,12 @@
           </div>
           <% if flash[:new_api_key_id] == key._id %>
             <% new_token = flash[:new_api_key_token]
-               mcp_sse_url = "#{request.base_url}/mcp/sse"
-               mcp_http_url = "#{request.base_url}/api/mcp-http"
+               mcp_url = "#{request.base_url}/mcp"
                mcp_config = {
                  "mcpServers" => {
                    "gitsalin" => {
-                     "type" => "sse",
-                     "url" => mcp_sse_url,
+                     "type" => "http",
+                     "url" => mcp_url,
                      "headers" => { "Authorization" => "Bearer #{new_token}" },
                    },
                  },
@@ -55,14 +54,14 @@
 
             <p class="muted">Claude Code CLI:</p>
             <div class="kv" data-controller="clipboard" data-clipboard-message-value="Claude Code command copied to clipboard">
-              <pre class="log"><code data-clipboard-target="source">claude mcp add --transport sse gitsalin <%= mcp_sse_url %> --header "Authorization: Bearer <%= new_token %>"</code></pre>
+              <pre class="log"><code data-clipboard-target="source">claude mcp add --transport http gitsalin <%= mcp_url %> --header "Authorization: Bearer <%= new_token %>"</code></pre>
               <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
             </div>
 
             <p class="muted">Codex — append to <code>~/.codex/config.toml</code>:</p>
             <div class="kv" data-controller="clipboard" data-clipboard-message-value="Codex config copied to clipboard">
               <pre class="log"><code data-clipboard-target="source">[mcp_servers.gitsalin]
-url = "<%= mcp_http_url %>"
+url = "<%= mcp_url %>"
 http_headers = { "Authorization" = "Bearer <%= new_token %>" }</code></pre>
               <button type="button" class="btn inline" data-action="clipboard#copy">Copy</button>
             </div>

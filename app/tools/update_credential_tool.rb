@@ -4,13 +4,16 @@ class UpdateCredentialTool < ApplicationTool
   tool_name "update_credential"
   description "Rename a credential, change its username, or rotate its secret"
 
-  arguments do
-    required(:id).filled(:string).description("Credential id")
-    optional(:name).filled(:string).description("New name")
-    optional(:username).maybe(:string).description("New username")
-    optional(:token).maybe(:string).description("New PAT token (pat credentials only)")
-    optional(:private_key).maybe(:string).description("New SSH private key (ssh credentials only)")
-  end
+  input_schema(
+    properties: {
+      id: { type: "string", minLength: 1, description: "Credential id" },
+      name: { type: "string", minLength: 1, description: "New name" },
+      username: { type: [ "null", "string" ], description: "New username" },
+      token: { type: [ "null", "string" ], description: "New PAT token (pat credentials only)" },
+      private_key: { type: [ "null", "string" ], description: "New SSH private key (ssh credentials only)" }
+    },
+    required: [ "id" ]
+  )
 
   def call(id:, **attrs)
     credential = find_owned_credential(id)

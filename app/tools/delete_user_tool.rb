@@ -4,9 +4,12 @@ class DeleteUserTool < AdminTool
   tool_name "delete_user"
   description "Delete a user and everything they own (admin only)"
 
-  arguments do
-    required(:id).filled(:string).description("User id")
-  end
+  input_schema(
+    properties: {
+      id: { type: "string", minLength: 1, description: "User id" }
+    },
+    required: [ "id" ]
+  )
 
   def call(id:)
     user = find_user(id)

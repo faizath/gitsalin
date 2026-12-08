@@ -4,21 +4,21 @@ class CreateRepositorySyncTool < ApplicationTool
   description "Create a repository with its source and first destination remote in one call, " \
               "returning the webhook URL and secret to configure on the source host"
 
-  arguments do
-    required(:name).filled(:string).description("Repository name")
-    optional(:description).maybe(:string).description("Repository description")
-    optional(:webhook_signature_required).maybe(:bool).description("Require a signed webhook (default true)")
-    required(:source_url).filled(:string).description("Source git URL to mirror from")
-    optional(:source_credential_id).maybe(:string).description("Credential id to authenticate to the source")
-    required(:destination_url).filled(:string).description("First destination git URL to mirror to")
-    optional(:destination_name).maybe(:string).description("Destination name (default \"destination\")")
-    optional(:destination_credential_id).maybe(:string).description("Credential id to authenticate to the destination")
-    optional(:sync_mode).filled(:string).description(
-      "\"additive\" (default) never deletes destination refs; \"exact\" force-pushes and deletes " \
-      "destination branches/tags missing from the source"
-    )
-    optional(:confirm_name).maybe(:string).description("Repository name, required to turn exact mode on")
-  end
+  input_schema(
+    properties: {
+      name: { type: "string", minLength: 1, description: "Repository name" },
+      description: { type: [ "null", "string" ], description: "Repository description" },
+      webhook_signature_required: { type: [ "null", "boolean" ], description: "Require a signed webhook (default true)" },
+      source_url: { type: "string", minLength: 1, description: "Source git URL to mirror from" },
+      source_credential_id: { type: [ "null", "string" ], description: "Credential id to authenticate to the source" },
+      destination_url: { type: "string", minLength: 1, description: "First destination git URL to mirror to" },
+      destination_name: { type: [ "null", "string" ], description: "Destination name (default \"destination\")" },
+      destination_credential_id: { type: [ "null", "string" ], description: "Credential id to authenticate to the destination" },
+      sync_mode: { type: "string", minLength: 1, description: "\"additive\" (default) never deletes destination refs; \"exact\" force-pushes and deletes destination branches/tags missing from the source" },
+      confirm_name: { type: [ "null", "string" ], description: "Repository name, required to turn exact mode on" }
+    },
+    required: [ "name", "source_url", "destination_url" ]
+  )
 
   def call(name:, source_url:, destination_url:, **attrs)
     result = RepositorySyncCreator.call(

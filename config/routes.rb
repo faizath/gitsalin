@@ -17,11 +17,10 @@ Rails.application.routes.draw do
   # Inbound webhook — opaque per-repo token, HMAC-verified (PRD/01 FR-040)
   post "webhooks/:token" => "webhooks#receive", as: :webhook
 
-  # Streamable HTTP MCP transport (Codex etc.) — deliberately NOT under /mcp*: fast-mcp's
-  # RackTransport middleware intercepts any path where path.start_with?("/mcp") is true,
-  # which "/mcp-http" itself would satisfy (confirmed the hard way — String#start_with?
-  # is a plain substring check, not path-segment-aware).
-  post "api/mcp-http" => "mcp_http#receive"
+  # MCP server (Streamable HTTP). /api/mcp-http is the older URL, kept for existing
+  # client configs.
+  match "mcp" => "mcp#handle", via: %i[get post delete]
+  match "api/mcp-http" => "mcp#handle", via: %i[get post delete]
 
   # Credentials vault (PRD/01 FR-022/023, PRD/08 §8)
   resources :credentials, only: %i[index new create edit update destroy] do
