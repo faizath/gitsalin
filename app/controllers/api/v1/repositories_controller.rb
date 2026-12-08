@@ -25,7 +25,12 @@ module Api
           description: params[:description],
           webhook_signature_required: signature_required_param,
         )
+        if params.key?(:sync_mode) &&
+           (error = repository.change_sync_mode(params[:sync_mode], confirm_name: params[:confirm_name]))
+          return render json: { error: error }, status: :unprocessable_entity
+        end
         if repository.save
+          repository.audit_sync_mode_change("additive", actor: @current_api_user, request: request)
           render json: repository.public_attributes, status: :created
         else
           render json: { error: repository.errors.full_messages.to_sentence }, status: :unprocessable_entity
@@ -36,7 +41,13 @@ module Api
         @repository.name = params[:name] if params.key?(:name)
         @repository.description = params[:description] if params.key?(:description)
         @repository.webhook_signature_required = signature_required_param if params.key?(:webhook_signature_required)
+        previous_mode = @repository.sync_mode
+        if params.key?(:sync_mode) &&
+           (error = @repository.change_sync_mode(params[:sync_mode], confirm_name: params[:confirm_name]))
+          return render json: { error: error }, status: :unprocessable_entity
+        end
         if @repository.save
+          @repository.audit_sync_mode_change(previous_mode, actor: @current_api_user, request: request)
           render json: @repository.public_attributes
         else
           render json: { error: @repository.errors.full_messages.to_sentence }, status: :unprocessable_entity

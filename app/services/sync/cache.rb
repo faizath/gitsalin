@@ -64,6 +64,12 @@ module Sync
     end
 
     def filter(names, includes, excludes)
+      self.class.filter(names, includes, excludes)
+    end
+
+    # Names matching at least one include glob and no exclude glob. Shared with the
+    # pusher so exact mode prunes only refs the same filters would have selected.
+    def self.filter(names, includes, excludes)
       names.select do |n|
         includes.any? { |g| File.fnmatch?(g, n, File::FNM_PATHNAME) } &&
           excludes.none? { |g| File.fnmatch?(g, n, File::FNM_PATHNAME) }

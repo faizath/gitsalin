@@ -1,5 +1,6 @@
 # Orchestrates one sync run end-to-end (PRD/04 §2). Holds the per-repo lock, refreshes
-# the cache from source, pushes additively to each destination independently, records
+# the cache from source, pushes to each destination independently (additively unless the
+# repository opted into exact mirror mode), records
 # results + redacted logs, updates health, and schedules retries for failed destinations.
 module Sync
   class Runner
@@ -59,6 +60,9 @@ module Sync
       @job.source_ref_summary = { "branches" => refs[:branches].size, "tags" => refs[:tags].size,
                                   "head" => cache.head_sha }
       log.append(level: :info, msg: "source has #{refs[:branches].size} branches, #{refs[:tags].size} tags")
+      if @repository.exact_mirror?
+        log.append(level: :warn, msg: "exact mirror mode: destinations are force-updated and refs missing from the source are deleted")
+      end
 
       pusher = Sync::Pusher.new(cache.path, @repository.sync_config)
       results = targets.map do |dest|
@@ -90,6 +94,7 @@ module Sync
                  "ok (#{result.pushed})"
                end
       log.append(level: level, msg: "push #{dest.name}: #{detail}")
+      Array(result.deleted_refs).each { |ref| log.append(level: :warn, msg: "deleted #{ref} on #{dest.name}") }
       dest.last_status = result.status == "success" ? "success" : "failed"
       dest.last_synced_at = Time.now.utc.iso8601
       dest.last_error = result.status == "success" ? nil : result.error
@@ -163,11 +168,12 @@ module Sync
     end
 
     def retryable?(result)
-      # auth/host-key/diverged are permanent; unreachable/other are transient (PRD/04 §7)
+      # auth/host-key/diverged/refused are permanent; unreachable/other are transient (PRD/04 §7)
       msg = result.error.to_s
       !(msg.include?("authentication failed") ||
         msg.include?("host key") ||
-        msg.include?("rejected"))
+        msg.include?("rejected") ||
+        msg.include?("refusing"))
     end
 
     def start_watchdog(lock)

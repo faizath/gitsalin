@@ -5,6 +5,9 @@
   <div>
     <h1><span class="health health-<%= @repository.health %>"></span> <%= @repository.name %></h1>
     <span class="muted"><%= @repository.description %></span>
+    <% if @repository.exact_mirror? %>
+      <p class="warn-text">⚠ Exact mirror mode: destinations are force-updated and branches or tags missing from the source are deleted. Change it in <%= link_to "Edit", edit_repository_path(@repository._id) %>.</p>
+    <% end %>
   </div>
   <div class="actions">
     <%= button_to "Sync now", sync_repository_path(@repository._id), method: :post, class: "btn btn-primary inline" %>

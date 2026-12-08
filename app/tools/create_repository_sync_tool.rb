@@ -13,6 +13,11 @@ class CreateRepositorySyncTool < ApplicationTool
     required(:destination_url).filled(:string).description("First destination git URL to mirror to")
     optional(:destination_name).maybe(:string).description("Destination name (default \"destination\")")
     optional(:destination_credential_id).maybe(:string).description("Credential id to authenticate to the destination")
+    optional(:sync_mode).filled(:string).description(
+      "\"additive\" (default) never deletes destination refs; \"exact\" force-pushes and deletes " \
+      "destination branches/tags missing from the source"
+    )
+    optional(:confirm_name).maybe(:string).description("Repository name, required to turn exact mode on")
   end
 
   def call(name:, source_url:, destination_url:, **attrs)
@@ -22,6 +27,7 @@ class CreateRepositorySyncTool < ApplicationTool
       source_credential_id: attrs[:source_credential_id],
       destination_credential_id: attrs[:destination_credential_id],
       destination_name: attrs[:destination_name],
+      sync_mode: attrs[:sync_mode], confirm_name: attrs[:confirm_name],
     )
     raise result.error unless result.ok?
     JSON.generate(RepositorySyncCreator.present(result))

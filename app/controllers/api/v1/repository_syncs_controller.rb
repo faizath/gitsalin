@@ -17,6 +17,8 @@ module Api
           destination_url: params[:destination_url],
           destination_name: params[:destination_name],
           destination_credential_id: params[:destination_credential_id],
+          sync_mode: params[:sync_mode],
+          confirm_name: params[:confirm_name],
         )
         if result.ok?
           render json: RepositorySyncCreator.present(result), status: :created

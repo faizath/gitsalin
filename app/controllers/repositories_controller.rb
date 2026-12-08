@@ -57,7 +57,13 @@ class RepositoriesController < ApplicationController
     @repository.description = params.dig(:repository, :description)
     @repository.webhook_signature_required = webhook_signature_required_param(default: @repository.webhook_signature_required?)
     merge_sync_config
-    if @repository.save
+    previous_mode = @repository.sync_mode
+    if (mode = params.dig(:repository, :sync_mode)).present? &&
+       (error = @repository.change_sync_mode(mode, confirm_name: params.dig(:repository, :confirm_name)))
+      @repository.errors.add(:base, error)
+    end
+    if @repository.errors.empty? && @repository.save
+      @repository.audit_sync_mode_change(previous_mode, actor: current_user, request: request)
       redirect_to repository_path(@repository._id), notice: "Repository updated."
     else
       @credentials = Credential.for_owner(current_user._id)
@@ -119,7 +125,6 @@ class RepositoriesController < ApplicationController
   def presence(val)
     val.presence
   end
-
   # Read the "require signed webhook" checkbox ("1"/"0"). When the field is absent
   # (e.g. an older form) fall back to the supplied default so behavior stays secure.
   def webhook_signature_required_param(default: true)

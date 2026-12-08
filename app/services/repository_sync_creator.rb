@@ -14,7 +14,7 @@ module RepositorySyncCreator
   def call(owner:, name:, source_url:, destination_url:,
            description: nil, webhook_signature_required: nil,
            source_credential_id: nil, destination_credential_id: nil,
-           destination_name: nil)
+           destination_name: nil, sync_mode: nil, confirm_name: nil)
     return failure("Source URL is required") if source_url.blank?
     return failure("Destination URL is required") if destination_url.blank?
 
@@ -29,6 +29,9 @@ module RepositorySyncCreator
       owner_id: owner._id, name: name, description: description,
       webhook_signature_required: webhook_signature_required,
     )
+    if sync_mode.present? && (error = repository.change_sync_mode(sync_mode, confirm_name: confirm_name))
+      return failure(error)
+    end
     return failure(repository.errors.full_messages.to_sentence) unless repository.save
 
     source = Remote.new(
@@ -60,6 +63,7 @@ module RepositorySyncCreator
       return failure(repository.errors.full_messages.to_sentence)
     end
 
+    repository.audit_sync_mode_change("additive", actor: owner)
     Result.new(true, repository, source, destination, nil)
   end
 
