@@ -17,6 +17,9 @@
         <span class="badge badge-<%= d['status'] %>"><%= d["status"] %></span>
         <span class="dest-name"><%= remote&.name || d["remote_id"] %></span>
         <% if d["pushed"] %><span class="muted">+<%= d.dig("pushed", "branches") %> branches, +<%= d.dig("pushed", "tags") %> tags</span><% end %>
+        <% if d.dig("pushed", "forced").to_i.positive? || d.dig("pushed", "deleted").to_i.positive? %>
+          <span class="warn-text"><%= d.dig("pushed", "forced").to_i %> force-updated, <%= d.dig("pushed", "deleted").to_i %> deleted</span>
+        <% end %>
         <% if d["error"] %><span class="err"><%= d["error"] %> (attempt <%= d["attempts"] %>)</span><% end %>
       </li>
     <% end %>

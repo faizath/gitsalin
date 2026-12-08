@@ -6,9 +6,26 @@
   <label>Description <%= f.text_field :description, value: @repository.description %></label>
 
   <h2>Sync policy</h2>
+  <fieldset class="sync-mode">
+    <legend>Sync mode</legend>
+    <label class="checkbox">
+      <%= f.radio_button :sync_mode, "additive", checked: !@repository.exact_mirror? %>
+      Additive (default): push new and updated branches and tags. Nothing is ever deleted on a destination.
+    </label>
+    <label class="checkbox">
+      <%= f.radio_button :sync_mode, "exact", checked: @repository.exact_mirror? %>
+      Exact mirror: force-push every branch and tag, and <strong>delete</strong> destination branches and tags that are not on the source.
+    </label>
+    <% unless @repository.exact_mirror? %>
+      <p class="warn-text">⚠ Exact mirror overwrites diverged history and deletes refs on every destination. Only branches and tags matching this repository's filters are touched, and a sync is refused if the source has no branches.</p>
+      <label>To enable exact mirror, type the repository name (<code><%= @repository.name %></code>)
+        <%= f.text_field :confirm_name, value: "", autocomplete: "off" %>
+      </label>
+    <% end %>
+  </fieldset>
   <label class="checkbox">
     <%= f.check_box :allow_non_fast_forward, { checked: @repository.sync_config["allow_non_fast_forward"] }, "1", "0" %>
-    Allow non-fast-forward updates (force). Deletions remain disabled regardless.
+    Additive mode only: allow non-fast-forward updates (force). Deletions remain disabled.
   </label>
   <label class="checkbox">
     <%= f.check_box :poll_enabled, { checked: @repository.sync_config.dig("poll", "enabled") }, "1", "0" %>
