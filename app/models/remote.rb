@@ -62,4 +62,51 @@ class Remote < CouchModel
     selector["role"] = role if role
     where(selector)
   end
+
+  # Statuses that count as unsynced. This is the outcome of the last sync attempt,
+  # not live drift: a source push that triggers no sync leaves a mirror at "success".
+  UNSYNCED_STATUSES = %w[never failed].freeze
+  UNSYNCED_SORT = %w[type owner_id role enabled last_status].map { |field| { field => "asc" } }.freeze
+
+  # Parses a comma-separated status filter. Returns [statuses, error]; blank means
+  # every unsynced status.
+  def self.unsynced_statuses_from(value)
+    return [ UNSYNCED_STATUSES, nil ] if value.blank?
+
+    statuses = Array(value).flat_map { |v| v.to_s.split(",") }.map(&:strip).reject(&:empty?).uniq
+    invalid = statuses - UNSYNCED_STATUSES
+    return [ nil, "status must be a comma-separated subset of: #{UNSYNCED_STATUSES.join(', ')}" ] if invalid.any? || statuses.empty?
+
+    [ statuses, nil ]
+  end
+
+  # One owner's enabled destinations whose last sync never ran or failed. Sorted on
+  # fields every destination has, so mirrors without a last_synced_at are not dropped
+  # by the index and paging stays stable. Fetches limit+1 to detect has_more, like
+  # Repository.for_owner_page.
+  def self.unsynced_for_owner_page(owner_id, statuses: UNSYNCED_STATUSES, limit: 25, skip: 0)
+    limit = limit.to_i.clamp(1, 100)
+    skip = [ skip.to_i, 0 ].max
+    selector = { "role" => "destination", "enabled" => true, "last_status" => { "$in" => statuses } }
+
+    docs = begin
+      for_owner(owner_id, selector, sort: UNSYNCED_SORT, limit: limit + 1, skip: skip)
+    rescue Couch::Error
+      for_owner(owner_id, selector, limit: limit + 1, skip: skip)
+    end
+    { destinations: docs.first(limit), has_more: docs.size > limit, limit: limit, skip: skip }
+  end
+
+  # API/MCP shape for an unsynced page: each destination with its repository's id and
+  # name, loaded in one query.
+  def self.present_unsynced_page(page)
+    ids = page[:destinations].map(&:repository_id).uniq
+    names = ids.empty? ? {} : Repository.where({ "_id" => { "$in" => ids } }).to_h { |r| [ r._id, r.name ] }
+    {
+      "destinations" => page[:destinations].map do |remote|
+        remote.public_attributes.merge("repository" => { "id" => remote.repository_id, "name" => names[remote.repository_id] })
+      end,
+      "has_more" => page[:has_more], "limit" => page[:limit], "skip" => page[:skip]
+    }
+  end
 end
