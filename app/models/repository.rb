@@ -3,6 +3,9 @@
 # HMAC secret stored encrypted (PRD/06 §7).
 class Repository < CouchModel
   HEALTH = %w[healthy degraded failing never-synced].freeze
+  # additive: never delete a destination ref (PRD/04 §10). exact: destinations are
+  # force-updated and pruned so their branches and tags match the source.
+  SYNC_MODES = %w[additive exact].freeze
 
   couch_type "repository"
 
@@ -13,6 +16,7 @@ class Repository < CouchModel
   encrypts_secret :webhook_secret
 
   validates :owner_id, :name, presence: true
+  validate :sync_mode_known
 
   def initialize(attrs = {})
     super
@@ -37,9 +41,40 @@ class Repository < CouchModel
       "exclude_branches" => [],
       "include_tags" => ["*"],
       "exclude_tags" => [],
-      "allow_non_fast_forward" => false, # deletions ALWAYS disabled (PRD/04 §10)
+      "sync_mode" => "additive",
+      "allow_non_fast_forward" => false, # additive mode never deletes (PRD/04 §10)
       "poll" => { "enabled" => false, "interval_seconds" => 900 },
     }
+  end
+
+  # Repositories saved before sync_mode existed have no key and stay additive.
+  def sync_mode
+    sync_config["sync_mode"].presence || "additive"
+  end
+
+  def exact_mirror?
+    sync_mode == "exact"
+  end
+
+  # Sets the sync mode. Turning exact mode on deletes refs on destinations, so the
+  # caller must echo the repository name back. Returns an error message, or nil once
+  # the mode is set (it still needs a save).
+  def change_sync_mode(mode, confirm_name: nil)
+    mode = mode.to_s
+    return "Sync mode must be one of: #{SYNC_MODES.join(', ')}" unless SYNC_MODES.include?(mode)
+    if mode == "exact" && !exact_mirror? && confirm_name.to_s != name.to_s
+      return "Exact mirror mode deletes destination branches and tags that are not on the source. " \
+             "Confirm by passing the repository name (\"#{name}\") as confirm_name."
+    end
+    self.sync_config = sync_config.merge("sync_mode" => mode)
+    nil
+  end
+
+  # Audit a saved switch between additive and exact mode.
+  def audit_sync_mode_change(previous_mode, actor:, request: nil)
+    return if previous_mode == sync_mode
+    AuditEvent.record(actor: actor, action: "repository.sync_mode_changed", target: _id, request: request,
+                      metadata: { from: previous_mode, to: sync_mode })
   end
 
   def source_remote
@@ -113,9 +148,16 @@ class Repository < CouchModel
       "health" => health,
       "webhook_token" => webhook_token,
       "webhook_signature_required" => webhook_signature_required?,
+      "sync_mode" => sync_mode,
       "last_synced_at" => last_synced_at,
       "created_at" => created_at,
       "updated_at" => updated_at,
     }
+  end
+
+  private
+
+  def sync_mode_known
+    errors.add(:base, "Sync mode must be one of: #{SYNC_MODES.join(', ')}") unless SYNC_MODES.include?(sync_mode)
   end
 end
