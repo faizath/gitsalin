@@ -7,6 +7,7 @@ module Couch
       { name: "repository-owner",      fields: %w[type owner_id updated_at] },
       { name: "repository-webhook",    fields: %w[type webhook_token] },
       { name: "remote-repo-role",      fields: %w[type repository_id role] },
+      { name: "remote-owner-status",   fields: %w[type owner_id role enabled last_status] },
       { name: "credential-owner",      fields: %w[type owner_id] },
       { name: "syncjob-repo",          fields: %w[type repository_id _id] },
       { name: "syncjob-finished",      fields: %w[type repository_id finished_at] },

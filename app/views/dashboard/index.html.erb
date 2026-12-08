@@ -2,6 +2,8 @@
 <div class="page-head">
   <h1>Repository Syncs</h1>
   <div class="actions">
+    <% unsynced_count = @unsynced[:has_more] ? "#{@unsynced[:limit]}+" : @unsynced[:destinations].size %>
+    <%= link_to "Unsynced (#{unsynced_count})", unsynced_dashboard_path, class: "btn" %>
     <%= link_to "Credentials", credentials_path, class: "btn" %>
     <%= link_to "+ New repository", new_repository_path, class: "btn btn-primary inline" %>
   </div>

@@ -40,6 +40,7 @@ Rails.application.routes.draw do
         resources :destinations, only: %i[index show create destroy], controller: "destinations"
       end
       resources :repository_syncs, only: %i[create]
+      get "destinations/unsynced" => "unsynced_destinations#index"
       resources :users, only: %i[index show create update destroy]
       resources :credentials, only: %i[index show create update destroy]
     end
@@ -66,4 +67,5 @@ Rails.application.routes.draw do
   # Public marketing landing page (anonymous) vs. authenticated dashboard.
   root "home#index"
   get "dashboard" => "dashboard#index", as: :dashboard
+  get "dashboard/unsynced" => "dashboard#unsynced", as: :unsynced_dashboard
 end
