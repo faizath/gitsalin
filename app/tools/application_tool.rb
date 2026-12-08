@@ -81,6 +81,14 @@ class ApplicationTool < MCP::Tool
     repository
   end
 
+  # Shared owner-scoped lookup for the sync job tools (mirrors
+  # Api::V1::SyncJobsController#set_job).
+  def find_owned_job(repository_id, id)
+    job = SyncJob.find_for_repository(find_owned_repository(repository_id), id)
+    raise "Job not found" if job.nil?
+    job
+  end
+
   # Shared owner-scoped lookup for the credential tools (mirrors
   # Api::V1::CredentialsController#set_credential).
   def find_owned_credential(id)

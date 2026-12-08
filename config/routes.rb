@@ -38,7 +38,11 @@ Rails.application.routes.draw do
       resources :repositories, except: [] do
         member { post :sync }
         resources :destinations, only: %i[index show create destroy], controller: "destinations"
+        resources :jobs, only: %i[index show], controller: "sync_jobs" do
+          member { get :logs }
+        end
       end
+      get "me" => "me#show"
       resources :repository_syncs, only: %i[create]
       get "destinations/unsynced" => "unsynced_destinations#index"
       resources :users, only: %i[index show create update destroy]

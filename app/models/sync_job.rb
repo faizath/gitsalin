@@ -52,6 +52,31 @@ class SyncJob < CouchModel
     }
   end
 
+  # Status plus per-destination results and the source summary, for callers that
+  # follow a run to completion.
+  def detailed_attributes
+    public_attributes.merge(
+      "source_ref_summary" => source_ref_summary,
+      "destinations" => destinations,
+      "finished" => finished?
+    )
+  end
+
+  def finished?
+    %w[success partial failed canceled].include?(status)
+  end
+
+  # The job, if it belongs to the repository.
+  def self.find_for_repository(repository, id)
+    job = find(id)
+    job if job && job.repository_id == repository._id
+  end
+
+  # Redacted log lines of the run ([] until the run records a log).
+  def log_lines
+    log_id ? (SyncLog.find(log_id)&.lines || []) : []
+  end
+
   private
 
   def sortable_token
