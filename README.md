@@ -33,6 +33,9 @@ observable, self-hosted service instead.
   by webhook, on a schedule, or on demand.
 - **Safe by default**: propagation is additive-only; gitsalin never deletes a ref on a
   destination.
+- **Exact mirror mode (opt-in)**: per repository, make destinations match the source
+  exactly. Branches and tags are force-pushed, and ones removed from the source are
+  deleted on the destination. Turning it on requires typing the repository name.
 - **Provider-agnostic**: any git URL works as a source or a destination.
 - **Multi-user**: one self-hosted instance, with every user's repositories, remotes, and
   secrets kept isolated.
@@ -89,8 +92,15 @@ developer --push--> source remote
 ```
 
 Every sync fetches the source, computes what changed, and pushes branches and tags to each
-destination additively. Nothing is ever deleted on a destination, no matter what happens on
-the source.
+destination additively. In the default mode nothing is ever deleted on a destination, no
+matter what happens on the source.
+
+A repository can opt into **exact mirror mode** instead (in the web UI, or with
+`sync_mode: "exact"` plus `confirm_name` set to the repository name in the API and MCP).
+Each sync then force-pushes every selected branch and tag and deletes destination branches
+and tags that the source no longer has. Deletion stays bounded: only `refs/heads` and
+`refs/tags` matching the repository's include/exclude filters are touched, a sync is
+refused when the source has no branches, and every deleted ref is listed in the sync log.
 
 ## Screenshots
 
