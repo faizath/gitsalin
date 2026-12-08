@@ -2,7 +2,7 @@
 
 **Mirror your git repositories to any number of destinations, automatically.**
 
-`Ruby 3.3` · `Rails 8.1` · `Docker`
+`Ruby 4.0` · `Rails 8.1` · `Docker`
 
 gitsalin gives a team a single, reliable place to declare "this repository should exist,
 identically, on these other remotes" and then keeps that true automatically. Push once to
@@ -46,7 +46,7 @@ observable, self-hosted service instead.
 ## Tech stack
 
 **Backend**
-- Ruby 3.3, Rails 8.1
+- Ruby 4.0, Rails 8.1
 - [Apache CouchDB](https://couchdb.apache.org/) as the system of record, via a small
   in-house document-model layer (no ActiveRecord/SQL)
 - [KeyDB](https://docs.keydb.dev/) as the Sidekiq broker and per-repository lock store
