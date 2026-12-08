@@ -19,6 +19,8 @@ gem "jbuilder"
 gem "faraday", "~> 2.9"
 gem "faraday-retry", "~> 2.2"
 # Background jobs on KeyDB (Redis-compatible) broker (PRD/02 D4, PRD/04).
+# Sidekiq 8 refuses to start below Redis 7.0, and KeyDB reports 6.3.4; stay on 7.x
+# while the broker is KeyDB.
 gem "sidekiq", "~> 7.3"
 gem "redis", ">= 4.0.1"
 # Sidekiq 7.x is incompatible with connection_pool 3.x (changed Queue#pop arity);
@@ -27,7 +29,7 @@ gem "connection_pool", "~> 2.5"
 # Password hashing for the CouchDB-backed User model (PRD/06 §5).
 gem "bcrypt", "~> 3.1.7"
 # Envelope encryption for secrets at rest (PRD/06 §2).
-gem "lockbox", "~> 1.3"
+gem "lockbox", "~> 2.3"
 # MCP (Model Context Protocol) server at /mcp, exposing the dev API as LLM tools.
 gem "fast-mcp"
 

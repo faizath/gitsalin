@@ -1,7 +1,7 @@
 # gitsalin application image — used by both `web` (Puma) and `worker` (Sidekiq).
 # Per PRD/02 §6 and PRD/07 §2: one build, two entrypoints. Includes the git CLI
 # and openssh-client because the sync engine shells out to them (PRD/04 §2, PRD/06 §3).
-FROM ruby:3.3-slim
+FROM ruby:4.0-slim
 
 ENV RAILS_ENV=production \
     BUNDLE_DEPLOYMENT=1 \
