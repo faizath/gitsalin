@@ -228,6 +228,43 @@ sync leaves a mirror marked as synced.
 - **MCP**: the `list_unsynced_destinations` tool takes the same arguments and returns the
   same shape.
 
+## Command-line client
+
+`cli/` holds `gitsalin`, a command-line client for the `/api/v1` API, built for scripts
+and coding agents. It uses only the Ruby standard library (Ruby 3.2 or newer) and does not
+need the Rails app.
+
+```bash
+cd cli && gem build gitsalin-cli.gemspec && gem install gitsalin-cli-*.gem
+# or run it in place: ruby cli/exe/gitsalin <command>
+
+gitsalin login --url https://gitsalin.example.com --api-key gsk_...
+gitsalin repos list --fields id,name,health
+gitsalin sync trigger repository:1234 --wait --timeout 300
+gitsalin jobs logs repository:1234 sync_job:0001-ab12 --human
+gitsalin destinations unsynced --status failed
+```
+
+- **Output**: compact JSON on stdout. `--human` prints tables and `--fields a,b` keeps only
+  those keys in each record. Errors go to stderr as `{"error": ..., "code": ...}`.
+- **Exit codes**: 0 ok, 2 usage, 3 auth, 4 not found, 5 validation, 6 server or network,
+  7 a `sync trigger --wait` that failed, partly failed, or timed out.
+- **Discovery**: `gitsalin help --json` describes every command, argument, option, and
+  exit code as JSON. `gitsalin <command> --help` shows usage and examples.
+- **Credentials**: the URL and key come from `--url`/`--api-key`, then
+  `GITSALIN_URL`/`GITSALIN_API_KEY`, then the file `gitsalin login` writes
+  (`~/.config/gitsalin/config.json`, mode 0600). Secrets such as tokens, SSH keys, and
+  passwords are read with `--secret-file` or `--secret-stdin`, never from arguments.
+- **Safety**: deleting a repository, destination, credential, or user requires `--yes`.
+
+Commands cover repositories, destinations, unsynced mirrors, syncs and their jobs and logs,
+credentials, and (with an admin key) users. Following a sync uses
+`GET /api/v1/repositories/:id/jobs`, `.../jobs/:job_id`, and `.../jobs/:job_id/logs`, and
+`GET /api/v1/me` shows the key in use. The MCP server offers the same job data through
+`list_sync_jobs`, `get_sync_job`, and `get_sync_job_logs`.
+
+Run its tests with `cd cli && rake test`.
+
 ## Configuration reference
 
 The full list of variables lives in `.env.example`; the ones you'll always set:
